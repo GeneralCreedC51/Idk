@@ -34,55 +34,54 @@ export default function Hero() {
       // --- SEQUENCE START ---
 
       // 1. Zoom IN to CPU
-      tl.to(imageRef.current, {
+      // Set origin FIRST (instant)
+      tl.set(imageRef.current, { transformOrigin: "50% 45%" }) 
+      .to(imageRef.current, {
         scale: 2.5,
-        transformOrigin: "50% 45%",
         duration: 2,
         ease: "power2.inOut",
       })
       .to(".text-cpu", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
-      .to(".text-cpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5");
-
-      // 2. Zoom OUT to Center
-      tl.to(imageRef.current, {
+      .to(".text-cpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5")
+      
+      // 2. Zoom OUT (keeping same origin to avoid jump)
+      .to(imageRef.current, {
         scale: 1,
-        transformOrigin: "50% 50%",
         duration: 1.5,
         ease: "power2.inOut",
-      });
-
+      })
+      
       // 3. Zoom IN to RAM
-      tl.to(imageRef.current, {
+      // Switch origin instant while scale is 1
+      .set(imageRef.current, { transformOrigin: "80% 40%" })
+      .to(imageRef.current, {
         scale: 3,
-        transformOrigin: "80% 40%",
         duration: 2,
         ease: "power2.inOut",
       })
       .to(".text-ram", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
-      .to(".text-ram", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5");
-
-      // 4. Zoom OUT to Center
-      tl.to(imageRef.current, {
+      .to(".text-ram", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5")
+      
+      // 4. Zoom OUT (keeping same origin)
+      .to(imageRef.current, {
         scale: 1,
-        transformOrigin: "50% 50%",
         duration: 1.5,
         ease: "power2.inOut",
-      });
+      })
 
       // 5. Zoom IN to GPU
-      tl.to(imageRef.current, {
+      .set(imageRef.current, { transformOrigin: "20% 70%" })
+      .to(imageRef.current, {
         scale: 3,
-        transformOrigin: "20% 70%",
         duration: 2,
         ease: "power2.inOut",
       })
       .to(".text-gpu", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
-      .to(".text-gpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5");
+      .to(".text-gpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5")
 
       // 6. Final Zoom OUT & Reveal CTA
-      tl.to(imageRef.current, {
+      .to(imageRef.current, {
         scale: 1,
-        transformOrigin: "50% 50%",
         duration: 1.5,
         ease: "power4.out",
       })
