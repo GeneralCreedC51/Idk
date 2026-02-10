@@ -68,40 +68,40 @@ export default function Home() {
             <ul className="space-y-4 font-mono text-lg">
               <li className="flex items-center gap-3">
                 <div className="w-2 h-2 bg-primary"></div>
-                Unshakeable Confidence in Tech
+                Full-Stack Development Mastery
               </li>
               <li className="flex items-center gap-3">
                 <div className="w-2 h-2 bg-secondary"></div>
-                Professional-Grade Portfolio
+                Real-World Engineering Projects
               </li>
               <li className="flex items-center gap-3">
                 <div className="w-2 h-2 bg-accent"></div>
-                Engineering Team Experience
+                Collaborative Team Workflow
               </li>
               <li className="flex items-center gap-3">
                 <div className="w-2 h-2 bg-white"></div>
-                Industry Certification Prep
+                Career-Ready Portfolio Building
               </li>
             </ul>
           </div>
           <div className="flex-1 relative">
             <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full"></div>
             <div className="relative bg-background border border-primary/50 p-8 rounded-lg shadow-2xl">
-              <div className="font-mono text-xs text-muted-foreground mb-4">SYSTEM_STATUS: ONLINE</div>
+              <div className="font-mono text-xs text-muted-foreground mb-4">ENROLLMENT STATUS: OPEN</div>
               <div className="space-y-4">
                 <div className="h-2 bg-muted rounded overflow-hidden">
-                  <div className="h-full bg-primary w-[80%] animate-pulse"></div>
+                  <div className="h-full bg-primary w-[80%]"></div>
                 </div>
                 <div className="h-2 bg-muted rounded overflow-hidden">
-                  <div className="h-full bg-secondary w-[60%] animate-pulse delay-75"></div>
+                  <div className="h-full bg-secondary w-[60%]"></div>
                 </div>
                 <div className="h-2 bg-muted rounded overflow-hidden">
-                  <div className="h-full bg-accent w-[90%] animate-pulse delay-150"></div>
+                  <div className="h-full bg-accent w-[90%]"></div>
                 </div>
               </div>
               <div className="mt-8 text-center">
                 <div className="text-4xl font-display font-bold text-white">$800<span className="text-lg text-muted-foreground">/week</span></div>
-                <div className="text-sm text-primary font-mono mt-2">LIMITED SEATS AVAILABLE</div>
+                <div className="text-sm text-primary font-mono mt-2">APPLY NOW TO SECURE YOUR SPOT</div>
               </div>
             </div>
           </div>

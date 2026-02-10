@@ -193,10 +193,7 @@ export default function Hero() {
         </div>
       </div>
 
-      {/* Scroll Indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 text-primary/50 font-mono text-sm animate-bounce">
-        SCROLL TO INITIALIZE
-      </div>
+      {/* Scroll Indicator (Removed as requested) */}
     </div>
   );
 }
