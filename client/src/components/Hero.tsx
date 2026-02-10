@@ -47,9 +47,9 @@ export default function Hero() {
 
         // Calculate zoom scales based on device
         // Since we are now using object-contain (starting zoomed out), we need higher zoom levels again to see details
-        const cpuZoom = isMobile ? 3.0 : 3.2;
-        const ramZoom = isMobile ? 3.5 : 3.5;
-        const gpuZoom = isMobile ? 3.0 : 3.0;
+        const cpuZoom = isMobile ? 2.2 : 2.5;
+        const ramZoom = isMobile ? 2.5 : 2.8;
+        const gpuZoom = isMobile ? 2.2 : 2.5;
 
         // --- SEQUENCE START ---
 
