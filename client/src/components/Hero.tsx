@@ -46,10 +46,10 @@ export default function Hero() {
         gsap.set(imageRef.current, { scale: 1, transformOrigin: "50% 50%" });
 
         // Calculate zoom scales based on device
-        // Mobile needs less zoom because screen is small, big zoom crops too much context
-        const cpuZoom = isMobile ? 2.0 : 3.2;
-        const ramZoom = isMobile ? 2.2 : 3.5;
-        const gpuZoom = isMobile ? 2.0 : 3.0;
+        // User requested "almost as zoomed out as you can get it" for mobile
+        const cpuZoom = isMobile ? 1.3 : 3.2;
+        const ramZoom = isMobile ? 1.4 : 3.5;
+        const gpuZoom = isMobile ? 1.3 : 3.0;
 
         // --- SEQUENCE START ---
 
