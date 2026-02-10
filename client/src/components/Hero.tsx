@@ -15,77 +15,96 @@ export default function Hero() {
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
+      // Use matchMedia to handle responsive zoom levels
+      const mm = gsap.matchMedia();
+
+      // Setup common timeline properties
+      const timelineProps = {
         scrollTrigger: {
           trigger: containerRef.current,
           start: "top top",
-          end: "+=500%", // Increased scroll distance for more breathing room
+          end: "+=500%",
           scrub: 1,
           pin: true,
           anticipatePin: 1,
         },
+      };
+
+      // Add media queries
+      mm.add({
+        // Desktop
+        isDesktop: "(min-width: 800px)",
+        // Mobile
+        isMobile: "(max-width: 799px)",
+      }, (context) => {
+        const { isMobile } = context.conditions as { isMobile: boolean };
+        const tl = gsap.timeline(timelineProps);
+
+        // Initial State
+        gsap.set(".hero-text-overlay", { opacity: 0, scale: 0.8 });
+        gsap.set(".final-cta", { opacity: 0, y: 50 });
+        gsap.set(imageRef.current, { scale: 1, transformOrigin: "50% 50%" });
+
+        // Calculate zoom scales based on device
+        // Mobile needs less zoom because screen is small, big zoom crops too much context
+        const cpuZoom = isMobile ? 2.0 : 3.2;
+        const ramZoom = isMobile ? 2.2 : 3.5;
+        const gpuZoom = isMobile ? 2.0 : 3.0;
+
+        // --- SEQUENCE START ---
+
+        // 1. Zoom IN to CPU
+        tl.set(imageRef.current, { transformOrigin: "52% 28%" }) 
+        .to(imageRef.current, {
+          scale: cpuZoom,
+          duration: 2,
+          ease: "power2.inOut",
+        })
+        .to(".text-cpu", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
+        .to(".text-cpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5")
+        
+        // 2. Zoom OUT
+        .to(imageRef.current, {
+          scale: 1,
+          duration: 1.5,
+          ease: "power2.inOut",
+        })
+        
+        // 3. Zoom IN to RAM
+        .set(imageRef.current, { transformOrigin: "86% 30%" })
+        .to(imageRef.current, {
+          scale: ramZoom,
+          duration: 2,
+          ease: "power2.inOut",
+        })
+        .to(".text-ram", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
+        .to(".text-ram", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5")
+        
+        // 4. Zoom OUT
+        .to(imageRef.current, {
+          scale: 1,
+          duration: 1.5,
+          ease: "power2.inOut",
+        })
+
+        // 5. Zoom IN to GPU
+        .set(imageRef.current, { transformOrigin: "62% 72%" })
+        .to(imageRef.current, {
+          scale: gpuZoom,
+          duration: 2,
+          ease: "power2.inOut",
+        })
+        .to(".text-gpu", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
+        .to(".text-gpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5")
+
+        // 6. Final Zoom OUT
+        .to(imageRef.current, {
+          scale: 1,
+          duration: 1.5,
+          ease: "power4.out",
+        })
+        .to(".final-cta", { opacity: 1, y: 0, duration: 1 }, "-=0.5");
       });
-
-      // Initial State
-      gsap.set(".hero-text-overlay", { opacity: 0, scale: 0.8 });
-      gsap.set(".final-cta", { opacity: 0, y: 50 });
-      gsap.set(imageRef.current, { scale: 1, transformOrigin: "50% 50%" });
-
-      // --- SEQUENCE START ---
-
-      // 1. Zoom IN to CPU (Socket is slightly left of center, top third)
-      // Set origin FIRST (instant)
-      tl.set(imageRef.current, { transformOrigin: "52% 28%" }) 
-      .to(imageRef.current, {
-        scale: 3.2,
-        duration: 2,
-        ease: "power2.inOut",
-      })
-      .to(".text-cpu", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
-      .to(".text-cpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5")
-      
-      // 2. Zoom OUT (keeping same origin to avoid jump)
-      .to(imageRef.current, {
-        scale: 1,
-        duration: 1.5,
-        ease: "power2.inOut",
-      })
-      
-      // 3. Zoom IN to RAM (Far right vertical sticks)
-      // Switch origin instant while scale is 1
-      .set(imageRef.current, { transformOrigin: "86% 30%" })
-      .to(imageRef.current, {
-        scale: 3.5,
-        duration: 2,
-        ease: "power2.inOut",
-      })
-      .to(".text-ram", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
-      .to(".text-ram", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5")
-      
-      // 4. Zoom OUT (keeping same origin)
-      .to(imageRef.current, {
-        scale: 1,
-        duration: 1.5,
-        ease: "power2.inOut",
-      })
-
-      // 5. Zoom IN to GPU (Bottom PCIe slots and heatsink)
-      .set(imageRef.current, { transformOrigin: "62% 72%" })
-      .to(imageRef.current, {
-        scale: 3,
-        duration: 2,
-        ease: "power2.inOut",
-      })
-      .to(".text-gpu", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
-      .to(".text-gpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5")
-
-      // 6. Final Zoom OUT & Reveal CTA
-      .to(imageRef.current, {
-        scale: 1,
-        duration: 1.5,
-        ease: "power4.out",
-      })
-      .to(".final-cta", { opacity: 1, y: 0, duration: 1 }, "-=0.5");
 
     }, containerRef);
 
