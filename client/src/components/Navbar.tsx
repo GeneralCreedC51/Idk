@@ -12,10 +12,10 @@ export default function Navbar() {
       <div className="container mx-auto px-6 h-16 flex items-center justify-between">
         <Link href="/">
           <a className="flex items-center gap-2 group">
-            <div className="p-1 bg-primary/10 rounded border border-primary/30 group-hover:bg-primary/20 transition-colors">
-              <Cpu className="w-6 h-6 text-primary animate-pulse" />
+            <div className="p-1 bg-primary/10 rounded border border-primary/30 group-hover:bg-primary/20 transition-colors shrink-0">
+              <Cpu className="w-5 h-5 md:w-6 md:h-6 text-primary animate-pulse" />
             </div>
-            <span className="font-display font-bold text-xl tracking-wider text-white">
+            <span className="font-display font-bold text-sm md:text-xl tracking-wider text-white truncate max-w-[200px] md:max-w-none">
               TheCodingAcademy<span className="text-primary">.us</span>
             </span>
           </a>

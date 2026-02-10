@@ -111,7 +111,7 @@ export default function Home() {
       {/* Footer */}
       <footer className="py-12 border-t border-primary/20 bg-background text-center">
         <div className="container mx-auto px-6">
-          <h3 className="font-display text-2xl mb-4">TheCodingAcademy<span className="text-primary">.us</span></h3>
+          <h3 className="font-display text-xl md:text-2xl mb-4 break-words">TheCodingAcademy<span className="text-primary">.us</span></h3>
           <p className="font-mono text-muted-foreground text-sm">
             © 2026 TheCodingAcademy.us. System All Rights Reserved.
           </p>

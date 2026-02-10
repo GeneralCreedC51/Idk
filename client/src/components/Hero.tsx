@@ -33,11 +33,11 @@ export default function Hero() {
 
       // --- SEQUENCE START ---
 
-      // 1. Zoom IN to CPU
+      // 1. Zoom IN to CPU (Socket is slightly left of center, top third)
       // Set origin FIRST (instant)
-      tl.set(imageRef.current, { transformOrigin: "53% 32%" }) 
+      tl.set(imageRef.current, { transformOrigin: "52% 28%" }) 
       .to(imageRef.current, {
-        scale: 3,
+        scale: 3.2,
         duration: 2,
         ease: "power2.inOut",
       })
@@ -51,9 +51,9 @@ export default function Hero() {
         ease: "power2.inOut",
       })
       
-      // 3. Zoom IN to RAM
+      // 3. Zoom IN to RAM (Far right vertical sticks)
       // Switch origin instant while scale is 1
-      .set(imageRef.current, { transformOrigin: "84% 32%" })
+      .set(imageRef.current, { transformOrigin: "86% 30%" })
       .to(imageRef.current, {
         scale: 3.5,
         duration: 2,
@@ -69,8 +69,8 @@ export default function Hero() {
         ease: "power2.inOut",
       })
 
-      // 5. Zoom IN to GPU
-      .set(imageRef.current, { transformOrigin: "60% 75%" })
+      // 5. Zoom IN to GPU (Bottom PCIe slots and heatsink)
+      .set(imageRef.current, { transformOrigin: "62% 72%" })
       .to(imageRef.current, {
         scale: 3,
         duration: 2,
@@ -149,11 +149,11 @@ export default function Hero() {
 
         {/* Final CTA */}
         <div className="final-cta absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-auto">
-          <div className="text-center space-y-8 max-w-4xl px-4">
-            <h1 className="text-4xl md:text-7xl font-display font-black text-white tracking-tighter text-glow break-words">
+          <div className="text-center space-y-8 max-w-4xl px-4 w-full">
+            <h1 className="text-3xl md:text-6xl lg:text-7xl font-display font-black text-white tracking-tighter text-glow break-words leading-tight">
               TheCodingAcademy<span className="text-primary">.us</span>
             </h1>
-            <p className="text-xl md:text-3xl font-sans font-light text-muted-foreground max-w-2xl mx-auto">
+            <p className="text-lg md:text-2xl font-sans font-light text-muted-foreground max-w-2xl mx-auto px-4">
               Master the hardware and software of tomorrow.
             </p>
             
