@@ -35,9 +35,9 @@ export default function Hero() {
 
       // 1. Zoom IN to CPU
       // Set origin FIRST (instant)
-      tl.set(imageRef.current, { transformOrigin: "50% 45%" }) 
+      tl.set(imageRef.current, { transformOrigin: "53% 32%" }) 
       .to(imageRef.current, {
-        scale: 2.5,
+        scale: 3,
         duration: 2,
         ease: "power2.inOut",
       })
@@ -53,9 +53,9 @@ export default function Hero() {
       
       // 3. Zoom IN to RAM
       // Switch origin instant while scale is 1
-      .set(imageRef.current, { transformOrigin: "80% 40%" })
+      .set(imageRef.current, { transformOrigin: "84% 32%" })
       .to(imageRef.current, {
-        scale: 3,
+        scale: 3.5,
         duration: 2,
         ease: "power2.inOut",
       })
@@ -70,7 +70,7 @@ export default function Hero() {
       })
 
       // 5. Zoom IN to GPU
-      .set(imageRef.current, { transformOrigin: "20% 70%" })
+      .set(imageRef.current, { transformOrigin: "60% 75%" })
       .to(imageRef.current, {
         scale: 3,
         duration: 2,
