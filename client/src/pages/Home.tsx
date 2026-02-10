@@ -60,12 +60,12 @@ export default function Home() {
 
       {/* Value Prop */}
       <section className="py-24 bg-card border-y border-primary/20">
-        <div className="container mx-auto px-6 flex flex-col md:flex-row items-center gap-12">
-          <div className="flex-1 space-y-8">
+        <div className="container mx-auto px-6">
+          <div className="space-y-8 max-w-4xl mx-auto text-center">
             <h2 className="text-4xl md:text-5xl font-display font-bold leading-tight">
               WHAT YOU GAIN FROM <span className="text-primary">TCA</span>
             </h2>
-            <ul className="space-y-4 font-mono text-lg">
+            <ul className="space-y-6 font-mono text-lg flex flex-col items-center">
               <li className="flex items-center gap-3">
                 <div className="w-2 h-2 bg-primary"></div>
                 Full-Stack Development Mastery
@@ -83,35 +83,6 @@ export default function Home() {
                 Career-Ready Portfolio Building
               </li>
             </ul>
-          </div>
-          <div className="flex-1 relative">
-            <div className="absolute inset-0 bg-primary/10 blur-3xl rounded-full"></div>
-            <div className="relative bg-[#050505] border border-primary/50 p-10 rounded-xl shadow-2xl max-w-md mx-auto">
-              <div className="font-mono text-sm text-gray-400 mb-8 uppercase tracking-widest text-center">ENROLLMENT STATUS: OPEN</div>
-              
-              <div className="space-y-6 mb-10">
-                {/* Progress Bar 1 */}
-                <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden">
-                  <div className="h-full bg-cyan-400 w-[75%] rounded-full shadow-[0_0_10px_rgba(34,211,238,0.5)]"></div>
-                </div>
-                {/* Progress Bar 2 */}
-                <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden">
-                  <div className="h-full bg-rose-500 w-[55%] rounded-full shadow-[0_0_10px_rgba(244,63,94,0.5)]"></div>
-                </div>
-                {/* Progress Bar 3 */}
-                <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden">
-                  <div className="h-full bg-purple-600 w-[85%] rounded-full shadow-[0_0_10px_rgba(147,51,234,0.5)]"></div>
-                </div>
-              </div>
-              
-              <div className="text-center space-y-4">
-                <div className="flex items-baseline justify-center gap-2">
-                  <span className="text-6xl font-display font-bold text-white tracking-widest">$800</span>
-                  <span className="text-xl text-gray-500 font-sans">/week</span>
-                </div>
-                <div className="text-sm text-cyan-400 font-mono tracking-wider uppercase">APPLY NOW TO SECURE YOUR SPOT</div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
