@@ -46,10 +46,10 @@ export default function Hero() {
         gsap.set(imageRef.current, { scale: 1, transformOrigin: "50% 50%" });
 
         // Calculate zoom scales based on device
-        // User requested "almost as zoomed out as you can get it" for mobile
-        const cpuZoom = isMobile ? 1.3 : 3.2;
-        const ramZoom = isMobile ? 1.4 : 3.5;
-        const gpuZoom = isMobile ? 1.3 : 3.0;
+        // Since we are now using object-contain (starting zoomed out), we need higher zoom levels again to see details
+        const cpuZoom = isMobile ? 3.0 : 3.2;
+        const ramZoom = isMobile ? 3.5 : 3.5;
+        const gpuZoom = isMobile ? 3.0 : 3.0;
 
         // --- SEQUENCE START ---
 
@@ -114,15 +114,15 @@ export default function Hero() {
   return (
     <div ref={containerRef} className="relative w-full h-screen overflow-hidden bg-background">
       {/* Background Image */}
-      <div className="absolute inset-0 z-0 flex items-center justify-center">
+      <div className="absolute inset-0 z-0 flex items-center justify-center bg-black">
         <img
           ref={imageRef}
           src="/images/motherboard-hero.png"
           alt="Motherboard"
-          className="w-full h-full object-cover origin-center"
+          className="max-w-full max-h-full w-auto h-auto object-contain origin-center"
         />
         {/* Dark overlay for readability */}
-        <div className="absolute inset-0 bg-black/40" />
+        <div className="absolute inset-0 bg-black/40 pointer-events-none" />
       </div>
 
       {/* Overlay Texts (Controlled by GSAP) */}
