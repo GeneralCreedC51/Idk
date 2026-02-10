@@ -1,0 +1,165 @@
+import { useRef, useLayoutEffect } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Cpu, MemoryStick, MonitorPlay } from "lucide-react";
+import { Link } from "wouter";
+
+gsap.registerPlugin(ScrollTrigger);
+
+export default function Hero() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const textsRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: containerRef.current,
+          start: "top top",
+          end: "+=300%", // Scroll distance
+          scrub: 1,
+          pin: true,
+          anticipatePin: 1,
+        },
+      });
+
+      // Initial State
+      gsap.set(".hero-text-overlay", { opacity: 0, scale: 0.8 });
+      gsap.set(".final-cta", { opacity: 0, y: 50 });
+
+      // Phase 1: Zoom to CPU (Center-ish)
+      tl.to(imageRef.current, {
+        scale: 2.5,
+        transformOrigin: "50% 45%", // Targeting CPU area
+        duration: 2,
+        ease: "power2.inOut",
+      })
+      .to(".text-cpu", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
+      .to(".text-cpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5");
+
+      // Phase 2: Pan to RAM (Right side)
+      tl.to(imageRef.current, {
+        scale: 3,
+        transformOrigin: "80% 40%", // Targeting RAM area
+        duration: 2,
+        ease: "power2.inOut",
+      })
+      .to(".text-ram", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
+      .to(".text-ram", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5");
+
+      // Phase 3: Pan to GPU (Bottom Left)
+      tl.to(imageRef.current, {
+        scale: 3,
+        transformOrigin: "20% 70%", // Targeting PCIe/GPU area
+        duration: 2,
+        ease: "power2.inOut",
+      })
+      .to(".text-gpu", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
+      .to(".text-gpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5");
+
+      // Phase 4: Zoom Out & Reveal CTA
+      tl.to(imageRef.current, {
+        scale: 1,
+        transformOrigin: "50% 50%",
+        duration: 2,
+        ease: "power4.out",
+      })
+      .to(".final-cta", { opacity: 1, y: 0, duration: 1 }, "-=1");
+
+    }, containerRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <div ref={containerRef} className="relative w-full h-screen overflow-hidden bg-background">
+      {/* Background Image */}
+      <div className="absolute inset-0 z-0 flex items-center justify-center">
+        <img
+          ref={imageRef}
+          src="/images/motherboard-hero.png"
+          alt="Motherboard"
+          className="w-full h-full object-cover origin-center"
+        />
+        {/* Dark overlay for readability */}
+        <div className="absolute inset-0 bg-black/40" />
+      </div>
+
+      {/* Overlay Texts (Controlled by GSAP) */}
+      <div ref={textsRef} className="absolute inset-0 z-10 pointer-events-none">
+        {/* CPU Text */}
+        <div className="hero-text-overlay text-cpu absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
+          <div className="flex flex-col items-center gap-4 p-6 bg-black/60 backdrop-blur-md border border-primary/50 rounded-xl">
+            <Cpu className="w-16 h-16 text-primary animate-pulse" />
+            <h2 className="text-4xl md:text-6xl font-display font-bold text-white text-glow">
+              CORE PROCESSING
+            </h2>
+            <p className="text-xl md:text-2xl font-mono text-primary">
+              Python // JavaScript // Scratch
+            </p>
+          </div>
+        </div>
+
+        {/* RAM Text */}
+        <div className="hero-text-overlay text-ram absolute top-1/3 right-1/4 text-center">
+          <div className="flex flex-col items-center gap-4 p-6 bg-black/60 backdrop-blur-md border border-secondary/50 rounded-xl">
+            <MemoryStick className="w-16 h-16 text-secondary animate-pulse" />
+            <h2 className="text-4xl md:text-6xl font-display font-bold text-white text-glow-secondary">
+              MEMORY & AUTO
+            </h2>
+            <p className="text-xl md:text-2xl font-mono text-secondary">
+              Robotics // Automation
+            </p>
+          </div>
+        </div>
+
+        {/* GPU Text */}
+        <div className="hero-text-overlay text-gpu absolute bottom-1/4 left-1/4 text-center">
+          <div className="flex flex-col items-center gap-4 p-6 bg-black/60 backdrop-blur-md border border-accent/50 rounded-xl">
+            <MonitorPlay className="w-16 h-16 text-accent animate-pulse" />
+            <h2 className="text-4xl md:text-6xl font-display font-bold text-white">
+              GRAPHICS ENGINE
+            </h2>
+            <p className="text-xl md:text-2xl font-mono text-accent">
+              Game Dev // Digital Media
+            </p>
+          </div>
+        </div>
+
+        {/* Final CTA */}
+        <div className="final-cta absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-auto">
+          <div className="text-center space-y-8 max-w-4xl px-4">
+            <h1 className="text-5xl md:text-8xl font-display font-black text-white tracking-tighter text-glow">
+              NEXUS<span className="text-primary">.OS</span>
+            </h1>
+            <p className="text-xl md:text-3xl font-sans font-light text-muted-foreground max-w-2xl mx-auto">
+              Master the hardware and software of tomorrow.
+            </p>
+            
+            <div className="flex flex-col md:flex-row items-center justify-center gap-6 mt-8">
+              <div className="px-8 py-4 border border-primary/30 bg-primary/5 rounded-lg">
+                <span className="block text-sm font-mono text-primary mb-1">WEEKLY TUITION</span>
+                <span className="text-4xl font-display font-bold text-white">$800</span>
+              </div>
+              
+              <Link href="/auth">
+                <Button size="lg" className="h-20 px-10 text-2xl font-display font-bold bg-primary hover:bg-primary/90 text-background rounded-none skew-x-[-10deg] border-2 border-primary hover:scale-105 transition-transform">
+                  <span className="skew-x-[10deg]">ENROLL SYSTEM</span>
+                  <ArrowRight className="ml-2 w-6 h-6 skew-x-[10deg]" />
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Scroll Indicator */}
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 text-primary/50 font-mono text-sm animate-bounce">
+        SCROLL TO INITIALIZE
+      </div>
+    </div>
+  );
+}
