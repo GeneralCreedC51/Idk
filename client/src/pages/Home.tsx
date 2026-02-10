@@ -85,23 +85,31 @@ export default function Home() {
             </ul>
           </div>
           <div className="flex-1 relative">
-            <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full"></div>
-            <div className="relative bg-background border border-primary/50 p-8 rounded-lg shadow-2xl">
-              <div className="font-mono text-xs text-muted-foreground mb-4">ENROLLMENT STATUS: OPEN</div>
-              <div className="space-y-4">
-                <div className="h-2 bg-muted rounded overflow-hidden">
-                  <div className="h-full bg-primary w-[80%]"></div>
+            <div className="absolute inset-0 bg-primary/10 blur-3xl rounded-full"></div>
+            <div className="relative bg-[#050505] border border-primary/50 p-10 rounded-xl shadow-2xl max-w-md mx-auto">
+              <div className="font-mono text-sm text-gray-400 mb-8 uppercase tracking-widest text-center">ENROLLMENT STATUS: OPEN</div>
+              
+              <div className="space-y-6 mb-10">
+                {/* Progress Bar 1 */}
+                <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden">
+                  <div className="h-full bg-cyan-400 w-[75%] rounded-full shadow-[0_0_10px_rgba(34,211,238,0.5)]"></div>
                 </div>
-                <div className="h-2 bg-muted rounded overflow-hidden">
-                  <div className="h-full bg-secondary w-[60%]"></div>
+                {/* Progress Bar 2 */}
+                <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden">
+                  <div className="h-full bg-rose-500 w-[55%] rounded-full shadow-[0_0_10px_rgba(244,63,94,0.5)]"></div>
                 </div>
-                <div className="h-2 bg-muted rounded overflow-hidden">
-                  <div className="h-full bg-accent w-[90%]"></div>
+                {/* Progress Bar 3 */}
+                <div className="h-3 bg-[#1a1a1a] rounded-full overflow-hidden">
+                  <div className="h-full bg-purple-600 w-[85%] rounded-full shadow-[0_0_10px_rgba(147,51,234,0.5)]"></div>
                 </div>
               </div>
-              <div className="mt-8 text-center">
-                <div className="text-4xl font-display font-bold text-white">$800<span className="text-lg text-muted-foreground">/week</span></div>
-                <div className="text-sm text-primary font-mono mt-2">APPLY NOW TO SECURE YOUR SPOT</div>
+              
+              <div className="text-center space-y-4">
+                <div className="flex items-baseline justify-center gap-2">
+                  <span className="text-6xl font-display font-bold text-white tracking-widest">$800</span>
+                  <span className="text-xl text-gray-500 font-sans">/week</span>
+                </div>
+                <div className="text-sm text-cyan-400 font-mono tracking-wider uppercase">APPLY NOW TO SECURE YOUR SPOT</div>
               </div>
             </div>
           </div>
