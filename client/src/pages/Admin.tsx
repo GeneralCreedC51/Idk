@@ -40,7 +40,7 @@ export default function AdminPage() {
       <header className="flex items-center justify-between border-b border-green-500/30 pb-4">
         <div className="flex items-center gap-2">
           <Terminal className="w-6 h-6 animate-pulse" />
-          <h1 className="text-xl font-bold tracking-widest">NEXUS_ADMIN_CONSOLE v2.0</h1>
+          <h1 className="text-xl font-bold tracking-widest">TCA_ADMIN_CONSOLE v2.0</h1>
         </div>
         <div className="flex items-center gap-4">
           <div className="text-xs text-green-500/50">UPTIME: 42h 12m 33s</div>

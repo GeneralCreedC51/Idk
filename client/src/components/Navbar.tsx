@@ -16,7 +16,7 @@ export default function Navbar() {
               <Cpu className="w-6 h-6 text-primary animate-pulse" />
             </div>
             <span className="font-display font-bold text-xl tracking-wider text-white">
-              NEXUS<span className="text-primary">.OS</span>
+              TheCodingAcademy<span className="text-primary">.us</span>
             </span>
           </a>
         </Link>

@@ -63,7 +63,7 @@ export default function Home() {
         <div className="container mx-auto px-6 flex flex-col md:flex-row items-center gap-12">
           <div className="flex-1 space-y-8">
             <h2 className="text-4xl md:text-5xl font-display font-bold leading-tight">
-              WHAT YOU GAIN FROM <span className="text-primary">NEXUS</span>
+              WHAT YOU GAIN FROM <span className="text-primary">TCA</span>
             </h2>
             <ul className="space-y-4 font-mono text-lg">
               <li className="flex items-center gap-3">
@@ -111,9 +111,9 @@ export default function Home() {
       {/* Footer */}
       <footer className="py-12 border-t border-primary/20 bg-background text-center">
         <div className="container mx-auto px-6">
-          <h3 className="font-display text-2xl mb-4">NEXUS<span className="text-primary">.OS</span></h3>
+          <h3 className="font-display text-2xl mb-4">TheCodingAcademy<span className="text-primary">.us</span></h3>
           <p className="font-mono text-muted-foreground text-sm">
-            © 2026 Nexus Code Academy. System All Rights Reserved.
+            © 2026 TheCodingAcademy.us. System All Rights Reserved.
           </p>
         </div>
       </footer>

@@ -76,7 +76,7 @@ function PendingStep() {
         </div>
         <h2 className="text-2xl font-display text-yellow-500">PENDING REVIEW</h2>
         <p className="font-mono text-muted-foreground">
-          Your application is currently under review by the Nexus Admin Console.
+          Your application is currently under review by TheCodingAcademy Console.
           You will be notified once accepted.
         </p>
         <div className="pt-8 opacity-50 hover:opacity-100 transition-opacity">

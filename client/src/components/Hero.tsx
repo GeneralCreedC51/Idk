@@ -19,7 +19,7 @@ export default function Hero() {
         scrollTrigger: {
           trigger: containerRef.current,
           start: "top top",
-          end: "+=300%", // Scroll distance
+          end: "+=500%", // Increased scroll distance for more breathing room
           scrub: 1,
           pin: true,
           anticipatePin: 1,
@@ -29,45 +29,64 @@ export default function Hero() {
       // Initial State
       gsap.set(".hero-text-overlay", { opacity: 0, scale: 0.8 });
       gsap.set(".final-cta", { opacity: 0, y: 50 });
+      gsap.set(imageRef.current, { scale: 1, transformOrigin: "50% 50%" });
 
-      // Phase 1: Zoom to CPU (Center-ish)
+      // --- SEQUENCE START ---
+
+      // 1. Zoom IN to CPU
       tl.to(imageRef.current, {
         scale: 2.5,
-        transformOrigin: "50% 45%", // Targeting CPU area
+        transformOrigin: "50% 45%",
         duration: 2,
         ease: "power2.inOut",
       })
       .to(".text-cpu", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
       .to(".text-cpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5");
 
-      // Phase 2: Pan to RAM (Right side)
+      // 2. Zoom OUT to Center
+      tl.to(imageRef.current, {
+        scale: 1,
+        transformOrigin: "50% 50%",
+        duration: 1.5,
+        ease: "power2.inOut",
+      });
+
+      // 3. Zoom IN to RAM
       tl.to(imageRef.current, {
         scale: 3,
-        transformOrigin: "80% 40%", // Targeting RAM area
+        transformOrigin: "80% 40%",
         duration: 2,
         ease: "power2.inOut",
       })
       .to(".text-ram", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
       .to(".text-ram", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5");
 
-      // Phase 3: Pan to GPU (Bottom Left)
+      // 4. Zoom OUT to Center
+      tl.to(imageRef.current, {
+        scale: 1,
+        transformOrigin: "50% 50%",
+        duration: 1.5,
+        ease: "power2.inOut",
+      });
+
+      // 5. Zoom IN to GPU
       tl.to(imageRef.current, {
         scale: 3,
-        transformOrigin: "20% 70%", // Targeting PCIe/GPU area
+        transformOrigin: "20% 70%",
         duration: 2,
         ease: "power2.inOut",
       })
       .to(".text-gpu", { opacity: 1, scale: 1, duration: 0.5 }, "-=1")
       .to(".text-gpu", { opacity: 0, scale: 1.2, duration: 0.5 }, "+=0.5");
 
-      // Phase 4: Zoom Out & Reveal CTA
+      // 6. Final Zoom OUT & Reveal CTA
       tl.to(imageRef.current, {
         scale: 1,
         transformOrigin: "50% 50%",
-        duration: 2,
+        duration: 1.5,
         ease: "power4.out",
       })
-      .to(".final-cta", { opacity: 1, y: 0, duration: 1 }, "-=1");
+      .to(".final-cta", { opacity: 1, y: 0, duration: 1 }, "-=0.5");
 
     }, containerRef);
 
@@ -132,8 +151,8 @@ export default function Hero() {
         {/* Final CTA */}
         <div className="final-cta absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-auto">
           <div className="text-center space-y-8 max-w-4xl px-4">
-            <h1 className="text-5xl md:text-8xl font-display font-black text-white tracking-tighter text-glow">
-              NEXUS<span className="text-primary">.OS</span>
+            <h1 className="text-4xl md:text-7xl font-display font-black text-white tracking-tighter text-glow break-words">
+              TheCodingAcademy<span className="text-primary">.us</span>
             </h1>
             <p className="text-xl md:text-3xl font-sans font-light text-muted-foreground max-w-2xl mx-auto">
               Master the hardware and software of tomorrow.

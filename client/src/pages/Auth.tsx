@@ -55,7 +55,7 @@ export default function AuthPage() {
                 <label className="text-xs font-mono text-primary uppercase">User Email</label>
                 <Input 
                   type="email" 
-                  placeholder="user@nexus.os" 
+                  placeholder="user@TheCodingAcademy.us" 
                   className="bg-background/50 border-primary/20 focus:border-primary font-mono"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
