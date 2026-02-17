@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "wouter";
+import { useState, useEffect } from "react";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +15,15 @@ const MOCK_APPLICANTS = [
 ];
 
 export default function AdminPage() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!user || user.role !== 'admin') {
+      setLocation("/");
+    }
+  }, [user, setLocation]);
+
   const [activeTab, setActiveTab] = useState<"users" | "finance" | "comms">("users");
   const [applicants, setApplicants] = useState(MOCK_APPLICANTS);
   const [logs, setLogs] = useState<string[]>([

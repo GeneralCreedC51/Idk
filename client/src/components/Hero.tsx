@@ -43,7 +43,7 @@ export default function Hero() {
 
         // Initial State
         gsap.set(".hero-text-overlay", { opacity: 0, scale: 0.8 });
-        gsap.set(".final-cta", { opacity: 0, y: 50 });
+        gsap.set(".final-cta", { opacity: 0, y: 50, pointerEvents: "none" }); // Disable clicks initially
         gsap.set(imageRef.current, { scale: 1, transformOrigin: "50% 50%" });
 
         // Zoom Scales
@@ -88,7 +88,7 @@ export default function Hero() {
           .addLabel("gpu_end");
 
         // 4. Final
-        tl.to(".final-cta", { opacity: 1, y: 0, duration: 1 }, "-=0.5")
+        tl.to(".final-cta", { opacity: 1, y: 0, duration: 1, pointerEvents: "auto" }, "-=0.5") // Enable clicks when visible
           .addLabel("final");
 
       });
