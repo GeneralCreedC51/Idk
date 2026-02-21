@@ -142,7 +142,7 @@ export default function AdminPage() {
         <main className="flex-1 overflow-auto bg-green-950/5 p-4 relative min-h-0">
           <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] z-10 bg-[length:100%_2px,3px_100%] opacity-20"></div>
 
-          {activeTab === "users" && <ApplicantsTab applicants={applicants} onAction={handleAction} onDrop={handleDropStudent} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} onDm={openDm} />}
+          {activeTab === "users" && <ApplicantsTab applicants={applicants} onAction={handleAction} onDrop={handleDropStudent} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} onDm={openDm} unrejectMutation={unrejectMutation} />}
           {activeTab === "finance" && <FinanceTab stats={stats} applicants={applicants} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} />}
           {activeTab === "content" && <ContentTab />}
           {activeTab === "channels" && <ChannelsTab />}
@@ -166,7 +166,7 @@ function formatTimeLeft(activeUntil: string | null) {
   return `${days}d ${hours}h left`;
 }
 
-function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment, onDm }: { applicants: any[]; onAction: (id: string, action: "accept" | "deny") => void; onDrop: (id: string) => void; onConfirmPayment: (id: string) => void; onDm: (user: any) => void }) {
+function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment, onDm, unrejectMutation }: { applicants: any[]; onAction: (id: string, action: "accept" | "deny") => void; onDrop: (id: string) => void; onConfirmPayment: (id: string) => void; onDm: (user: any) => void; unrejectMutation: any }) {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const pending = applicants.filter((u: any) => u.status === "pending");
   const paymentWaiting = applicants.filter((u: any) => u.status === "payment");
