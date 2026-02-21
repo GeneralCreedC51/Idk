@@ -231,6 +231,15 @@ export async function registerRoutes(
     }
   });
 
+  app.delete("/api/admin/applicants/:id", requireAdmin, async (req: Request, res: Response) => {
+    try {
+      await storage.deleteUser(req.params.id as string);
+      res.json({ message: "User deleted successfully" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
   // Admin: Finance stats
   app.get("/api/admin/stats", requireAdmin, async (_req: Request, res: Response) => {
     const allStudents = await storage.getAllStudents();

@@ -16,6 +16,7 @@ export interface IStorage {
   updateUserProfile(id: string, data: { name: string; age: number; interest: string; reason?: string; accountFor: string; parentName?: string; parentContact?: string; childName?: string; childAge?: number }): Promise<User>;
   updateUserStatus(id: string, status: string): Promise<User>;
   unrejectUser(id: string): Promise<User>;
+  deleteUser(id: string): Promise<void>;
   getApplicants(): Promise<User[]>;
   getActiveStudents(): Promise<User[]>;
   getAllStudents(): Promise<User[]>;
@@ -120,6 +121,10 @@ export class DatabaseStorage implements IStorage {
       status: "pending",
     }).where(eq(users.id, id)).returning();
     return user;
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
   }
 
   async expireUser(id: string): Promise<User> {

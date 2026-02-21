@@ -75,6 +75,19 @@ export default function AdminPage() {
     },
   });
 
+  const deleteUserMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest(`/api/admin/applicants/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-applicants"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+      toast({ title: "User Deleted", description: "Account removed successfully" });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
   const confirmPaymentMutation = useMutation({
     mutationFn: (id: string) =>
       apiRequest(`/api/admin/applicants/${id}/confirm-payment`, { method: "POST" }),
@@ -142,7 +155,7 @@ export default function AdminPage() {
         <main className="flex-1 overflow-auto bg-green-950/5 p-4 relative min-h-0">
           <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] z-10 bg-[length:100%_2px,3px_100%] opacity-20"></div>
 
-          {activeTab === "users" && <ApplicantsTab applicants={applicants} onAction={handleAction} onDrop={handleDropStudent} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} onDm={openDm} unrejectMutation={unrejectMutation} />}
+          {activeTab === "users" && <ApplicantsTab applicants={applicants} onAction={handleAction} onDrop={handleDropStudent} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} onDm={openDm} unrejectMutation={unrejectMutation} deleteUserMutation={deleteUserMutation} />}
           {activeTab === "finance" && <FinanceTab stats={stats} applicants={applicants} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} />}
           {activeTab === "content" && <ContentTab />}
           {activeTab === "channels" && <ChannelsTab />}
@@ -166,7 +179,7 @@ function formatTimeLeft(activeUntil: string | null) {
   return `${days}d ${hours}h left`;
 }
 
-function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment, onDm, unrejectMutation }: { applicants: any[]; onAction: (id: string, action: "accept" | "deny") => void; onDrop: (id: string) => void; onConfirmPayment: (id: string) => void; onDm: (user: any) => void; unrejectMutation: any }) {
+function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment, onDm, unrejectMutation, deleteUserMutation }: { applicants: any[]; onAction: (id: string, action: "accept" | "deny") => void; onDrop: (id: string) => void; onConfirmPayment: (id: string) => void; onDm: (user: any) => void; unrejectMutation: any; deleteUserMutation: any }) {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const pending = applicants.filter((u: any) => u.status === "pending");
   const paymentWaiting = applicants.filter((u: any) => u.status === "payment");
@@ -344,14 +357,28 @@ function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment, onDm, u
                     <Mail className="w-4 h-4" />
                   </Button>
                   {user.status === "rejected" && (
-                    <Button 
-                      size="sm" 
-                      variant="outline" 
-                      className="border-green-500/50 text-green-400 hover:bg-green-500/10 text-[10px] h-7 px-2"
-                      onClick={() => unrejectMutation.mutate(user.id)}
-                    >
-                      UNREJECT
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="border-green-500/50 text-green-400 hover:bg-green-500/10 text-[10px] h-7 px-2"
+                        onClick={() => unrejectMutation.mutate(user.id)}
+                      >
+                        UNREJECT
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="border-red-500/50 text-red-400 hover:bg-red-500/10 text-[10px] h-7 px-2"
+                        onClick={() => {
+                          if (confirm("Are you sure you want to delete this account? This cannot be undone.")) {
+                            deleteUserMutation.mutate(user.id);
+                          }
+                        }}
+                      >
+                        DELETE
+                      </Button>
+                    </div>
                   )}
                   <span className={`text-xs px-3 py-1 border ${user.status === "rejected" ? "border-red-500/50 text-red-400" : "border-yellow-500/50 text-yellow-400"}`}>
                     {user.status.toUpperCase()}
