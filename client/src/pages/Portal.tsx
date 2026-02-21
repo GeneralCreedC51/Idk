@@ -43,7 +43,7 @@ function SetupStep({ onComplete }: { onComplete: () => void }) {
         <CardDescription className="font-mono">Complete your student profile to request access.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label className="font-mono text-xs uppercase text-primary">Full Name</Label>
             <Input placeholder="John Doe" className="bg-background/50 border-primary/20" />
@@ -115,22 +115,22 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
         <CardDescription className="font-mono">Secure your spot in the upcoming cohort.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex justify-between items-center p-4 border border-primary/20 rounded bg-primary/5">
-          <span className="font-mono">Weekly Tuition</span>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 p-4 border border-primary/20 rounded bg-primary/5">
+          <span className="font-mono text-sm">Weekly Tuition</span>
           <span className="font-display font-bold text-xl">$800.00</span>
         </div>
         
         <div className="space-y-2 opacity-75 pointer-events-none">
           {/* Fake Stripe Elements */}
           <Label className="font-mono text-xs uppercase">Card Number</Label>
-          <div className="flex gap-2">
-            <Input value="4242 4242 4242 4242" readOnly className="font-mono bg-background/50 border-primary/20" />
-            <Input value="12/26" className="w-20 font-mono bg-background/50 border-primary/20" readOnly />
-            <Input value="123" className="w-16 font-mono bg-background/50 border-primary/20" readOnly />
+          <div className="flex flex-wrap sm:flex-nowrap gap-2">
+            <Input value="4242 4242 4242 4242" readOnly className="font-mono bg-background/50 border-primary/20 w-full sm:w-auto flex-1" />
+            <Input value="12/26" className="w-24 font-mono bg-background/50 border-primary/20" readOnly />
+            <Input value="123" className="w-20 font-mono bg-background/50 border-primary/20" readOnly />
           </div>
         </div>
 
-        <div className="flex gap-4">
+        <div className="flex flex-col sm:flex-row gap-4">
            <Button variant="outline" className="flex-1 border-primary/20">Google Pay</Button>
            <Button variant="outline" className="flex-1 border-primary/20">Apple Pay</Button>
         </div>
@@ -149,12 +149,12 @@ function StudentDashboard() {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-4xl font-display font-bold text-white">STUDENT<span className="text-primary">.DASHBOARD</span></h1>
-          <p className="font-mono text-muted-foreground">Welcome back, Cadet. System Status: OPTIMAL.</p>
+          <h1 className="text-3xl md:text-4xl font-display font-bold text-white">STUDENT<span className="text-primary">.DASHBOARD</span></h1>
+          <p className="font-mono text-sm md:text-base text-muted-foreground">Welcome back, Cadet. System Status: OPTIMAL.</p>
         </div>
-        <div className="flex gap-2">
-           <Button className="bg-secondary text-white hover:bg-secondary/90"><Video className="mr-2 w-4 h-4"/> Join Voice Channel</Button>
-           <Button variant="outline" className="border-primary/50 text-primary hover:bg-primary/10"><MessageSquare className="mr-2 w-4 h-4"/> Group Chat</Button>
+        <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+           <Button className="bg-secondary text-white hover:bg-secondary/90 w-full sm:w-auto"><Video className="mr-2 w-4 h-4"/> Join Voice Channel</Button>
+           <Button variant="outline" className="border-primary/50 text-primary hover:bg-primary/10 w-full sm:w-auto"><MessageSquare className="mr-2 w-4 h-4"/> Group Chat</Button>
         </div>
       </div>
 
@@ -174,10 +174,10 @@ function StudentDashboard() {
                  { time: "13:00", event: "Robotics Lab: Servo Control", type: "hardware" },
                  { time: "15:00", event: "Team Project: Unity Physics", type: "game" },
                ].map((item, i) => (
-                 <div key={i} className="flex items-center gap-4 p-3 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors">
+                 <div key={i} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 p-3 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors">
                     <span className="text-primary">{item.time}</span>
-                    <span className="flex-1">{item.event}</span>
-                    <span className="text-xs px-2 py-1 rounded bg-white/10 uppercase">{item.type}</span>
+                    <span className="flex-1 text-sm">{item.event}</span>
+                    <span className="text-[10px] px-2 py-1 rounded bg-white/10 uppercase self-start sm:self-auto">{item.type}</span>
                  </div>
                ))}
              </div>
