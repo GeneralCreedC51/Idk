@@ -101,12 +101,12 @@ export default function AdminPage() {
     },
   });
 
-  const handleAction = (id: string, action: "accept" | "deny") => {
-    statusMutation.mutate({ id, status: action === "accept" ? "payment" : "rejected" });
+  const handleAction = (id: string, action: "accept" | "deny" | "payment") => {
+    statusMutation.mutate({ id, status: action === "accept" ? "payment" : action === "deny" ? "rejected" : "payment" });
   };
 
   const handleDropStudent = (id: string) => {
-    statusMutation.mutate({ id, status: "rejected" });
+    statusMutation.mutate({ id, status: "payment" });
   };
 
   const openDm = (targetUser: any) => {
@@ -179,7 +179,7 @@ function formatTimeLeft(activeUntil: string | null) {
   return `${days}d ${hours}h left`;
 }
 
-function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment, onDm, unrejectMutation, deleteUserMutation }: { applicants: any[]; onAction: (id: string, action: "accept" | "deny") => void; onDrop: (id: string) => void; onConfirmPayment: (id: string) => void; onDm: (user: any) => void; unrejectMutation: any; deleteUserMutation: any }) {
+function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment, onDm, unrejectMutation, deleteUserMutation }: { applicants: any[]; onAction: (id: string, action: "accept" | "deny" | "payment") => void; onDrop: (id: string) => void; onConfirmPayment: (id: string) => void; onDm: (user: any) => void; unrejectMutation: any; deleteUserMutation: any }) {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const pending = applicants.filter((u: any) => u.status === "pending");
   const paymentWaiting = applicants.filter((u: any) => u.status === "payment");
@@ -329,7 +329,7 @@ function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment, onDm, u
                   <Button size="sm" variant="ghost" className="text-blue-400/70 hover:text-blue-400" onClick={() => onDm(user)} data-testid={`button-dm-active-${user.id}`}>
                     <Mail className="w-4 h-4" />
                   </Button>
-                  <Button size="sm" variant="outline" className="border-red-500/50 text-red-500 hover:bg-red-950/50 text-[10px] flex-1 md:flex-auto" onClick={() => onDrop(user.id)}>
+                  <Button size="sm" variant="outline" className="border-red-500/50 text-red-500 hover:bg-red-950/50 text-[10px] flex-1 md:flex-auto" onClick={() => onAction(user.id, "payment")}>
                     DROP
                   </Button>
                 </div>

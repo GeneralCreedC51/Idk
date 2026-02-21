@@ -93,7 +93,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUserStatus(id: string, status: string): Promise<User> {
-    const [user] = await db.update(users).set({ status }).where(eq(users.id, id)).returning();
+    const updateData: any = { status };
+    if (status === "payment") {
+      updateData.paymentConfirmed = false;
+      updateData.paymentCode = null;
+      updateData.activeUntil = null;
+    }
+    const [user] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
+    if (!user) throw new Error("User not found");
     return user;
   }
 
