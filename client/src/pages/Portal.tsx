@@ -212,55 +212,72 @@ function StudentDashboard() {
   });
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-white">STUDENT<span className="text-primary">.DASHBOARD</span></h1>
-          <p className="font-mono text-sm md:text-base text-muted-foreground">Welcome back, Cadet. System Status: OPTIMAL.</p>
+    <div className="space-y-6 md:space-y-8">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-white leading-tight">
+            STUDENT<span className="text-primary">.DASHBOARD</span>
+          </h1>
+          <p className="font-mono text-xs sm:text-sm md:text-base text-muted-foreground">
+            Welcome back, Cadet. System Status: <span className="text-primary">OPTIMAL</span>.
+          </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
-           <Button className="bg-secondary text-white hover:bg-secondary/90 w-full sm:w-auto"><Video className="mr-2 w-4 h-4"/> Join Voice Channel</Button>
-           <Button variant="outline" className="border-primary/50 text-primary hover:bg-primary/10 w-full sm:w-auto"><MessageSquare className="mr-2 w-4 h-4"/> Group Chat</Button>
+        <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+           <Button className="bg-secondary text-white hover:bg-secondary/90 w-full sm:w-auto h-11">
+             <Video className="mr-2 w-4 h-4"/> Join Voice
+           </Button>
+           <Button variant="outline" className="border-primary/50 text-primary hover:bg-primary/10 w-full sm:w-auto h-11">
+             <MessageSquare className="mr-2 w-4 h-4"/> Group Chat
+           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="col-span-1 md:col-span-2 border-primary/20 bg-card/50">
-          <CardHeader>
-             <CardTitle className="font-display text-primary flex items-center gap-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2 border-primary/20 bg-card/50 overflow-hidden">
+          <CardHeader className="p-4 sm:p-6">
+             <CardTitle className="font-display text-primary flex items-center gap-2 text-lg sm:text-xl">
                <Clock className="w-5 h-5"/> ACTIVE SCHEDULE
              </CardTitle>
           </CardHeader>
-          <CardContent>
-             <div className="space-y-4 font-mono text-sm">
+          <CardContent className="p-0 sm:p-6 sm:pt-0">
+             <div className="font-mono text-sm">
                {schedule && schedule.length > 0 ? schedule.map((item: any) => (
-                 <div key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 p-3 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors">
-                    <span className="text-primary">{item.time}</span>
-                    <span className="flex-1 text-sm">{item.event}</span>
-                    <span className="text-[10px] px-2 py-1 rounded bg-white/10 uppercase self-start sm:self-auto">{item.type}</span>
+                 <div key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 p-4 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors">
+                    <div className="flex items-center gap-3 w-full sm:w-auto">
+                      <span className="text-primary font-bold min-w-[3rem]">{item.time}</span>
+                      <span className="sm:hidden text-[10px] px-2 py-0.5 rounded bg-white/10 uppercase border border-white/5">
+                        {item.type}
+                      </span>
+                    </div>
+                    <span className="flex-1 text-sm text-white/90">{item.event}</span>
+                    <span className="hidden sm:inline-block text-[10px] px-2 py-1 rounded bg-white/10 uppercase border border-white/5">
+                      {item.type}
+                    </span>
                  </div>
                )) : (
-                 <div className="text-muted-foreground text-center py-4">No schedule items yet. Check back soon.</div>
+                 <div className="text-muted-foreground text-center py-8">No schedule items yet.</div>
                )}
              </div>
           </CardContent>
         </Card>
 
         <Card className="border-secondary/20 bg-card/50">
-          <CardHeader>
-             <CardTitle className="font-display text-secondary flex items-center gap-2">
+          <CardHeader className="p-4 sm:p-6">
+             <CardTitle className="font-display text-secondary flex items-center gap-2 text-lg sm:text-xl">
                <FolderGit2 className="w-5 h-5"/> ASSIGNMENTS
              </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-4 sm:p-6 pt-0">
             <div className="space-y-4">
               {assignmentsList && assignmentsList.length > 0 ? assignmentsList.map((a: any) => (
-                <div key={a.id} className="p-3 bg-secondary/10 border border-secondary/30 rounded">
-                  <div className="text-sm font-bold text-white mb-1">{a.title}</div>
-                  <div className="text-xs font-mono text-secondary-foreground">Due: {a.dueDate}</div>
+                <div key={a.id} className="p-4 bg-secondary/10 border border-secondary/30 rounded-lg space-y-3">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="text-sm font-bold text-white">{a.title}</div>
+                  </div>
+                  <div className="text-[10px] font-mono text-secondary-foreground uppercase tracking-wider">Due: {a.dueDate}</div>
                   {a.progress > 0 && (
-                    <div className="mt-2 w-full bg-black/50 h-1.5 rounded-full overflow-hidden">
-                      <div className="bg-secondary h-full" style={{ width: `${a.progress}%` }}></div>
+                    <div className="w-full bg-black/50 h-1.5 rounded-full overflow-hidden">
+                      <div className="bg-secondary h-full transition-all duration-500" style={{ width: `${a.progress}%` }}></div>
                     </div>
                   )}
                 </div>
@@ -272,20 +289,23 @@ function StudentDashboard() {
         </Card>
       </div>
 
-      <Card className="border-accent/20 bg-card/50">
-        <CardHeader>
-           <CardTitle className="font-display text-accent flex items-center gap-2">
+      <Card className="border-accent/20 bg-card/50 overflow-hidden">
+        <CardHeader className="p-4 sm:p-6">
+           <CardTitle className="font-display text-accent flex items-center gap-2 text-lg sm:text-xl">
              <ShieldCheck className="w-5 h-5"/> SYSTEM NOTICES
            </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
+        <CardContent className="p-4 sm:p-6 pt-0">
+          <div className="space-y-3">
             {noticesList && noticesList.length > 0 ? noticesList.map((n: any) => (
-              <div key={n.id} className="font-mono text-sm text-muted-foreground">
-                <span className="text-accent">[ADMIN]</span> {n.message}
+              <div key={n.id} className="font-mono text-xs sm:text-sm text-muted-foreground flex gap-2 items-start bg-accent/5 p-3 rounded border border-accent/10">
+                <span className="text-accent shrink-0">[ADMIN]</span> 
+                <span className="leading-relaxed">{n.message}</span>
               </div>
             )) : (
-              <div className="font-mono text-sm text-muted-foreground text-center py-2">No notices at this time.</div>
+              <div className="font-mono text-xs sm:text-sm text-muted-foreground text-center py-4 border border-white/5 rounded italic">
+                No notices at this time.
+              </div>
             )}
           </div>
         </CardContent>
