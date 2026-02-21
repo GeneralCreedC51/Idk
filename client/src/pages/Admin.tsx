@@ -62,6 +62,19 @@ export default function AdminPage() {
     },
   });
 
+  const unrejectMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest(`/api/admin/applicants/${id}/unreject`, { method: "POST" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-applicants"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+      toast({ title: "Applicant Unrejected", description: "Status set back to pending" });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
   const confirmPaymentMutation = useMutation({
     mutationFn: (id: string) =>
       apiRequest(`/api/admin/applicants/${id}/confirm-payment`, { method: "POST" }),
@@ -330,6 +343,16 @@ function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment, onDm }:
                   <Button size="sm" variant="ghost" className="text-blue-400/70 hover:text-blue-400" onClick={() => onDm(user)}>
                     <Mail className="w-4 h-4" />
                   </Button>
+                  {user.status === "rejected" && (
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="border-green-500/50 text-green-400 hover:bg-green-500/10 text-[10px] h-7 px-2"
+                      onClick={() => unrejectMutation.mutate(user.id)}
+                    >
+                      UNREJECT
+                    </Button>
+                  )}
                   <span className={`text-xs px-3 py-1 border ${user.status === "rejected" ? "border-red-500/50 text-red-400" : "border-yellow-500/50 text-yellow-400"}`}>
                     {user.status.toUpperCase()}
                   </span>

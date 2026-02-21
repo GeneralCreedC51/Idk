@@ -220,6 +220,17 @@ export async function registerRoutes(
     }
   });
 
+  // Admin: Unreject a student
+  app.post("/api/admin/applicants/:id/unreject", requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const user = await storage.unrejectUser(req.params.id as string);
+      const { password, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to unreject applicant" });
+    }
+  });
+
   // Admin: Finance stats
   app.get("/api/admin/stats", requireAdmin, async (_req: Request, res: Response) => {
     const allStudents = await storage.getAllStudents();
