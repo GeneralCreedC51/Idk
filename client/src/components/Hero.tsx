@@ -46,6 +46,9 @@ export default function Hero() {
         gsap.set(".final-cta", { opacity: 0, y: 50, pointerEvents: "none" }); // Disable clicks initially
         gsap.set(imageRef.current, { scale: 1, transformOrigin: "50% 50%" });
 
+        // ZOOM BUG FIX: Explicitly set start state at progress 0
+        tl.set(imageRef.current, { scale: 1, transformOrigin: "50% 50%" }, 0);
+
         // Zoom Scales
         const cpuZoom = isMobile ? 2.2 : 2.5;
         const ramZoom = isMobile ? 2.5 : 2.8;
@@ -107,7 +110,7 @@ export default function Hero() {
     const st = ScrollTrigger.getById("heroScroll");
     if (!st || !st.animation) return;
     
-    const tl = st.animation;
+    const tl = st.animation as gsap.core.Timeline;
     const progress = tl.progress();
     
     // Define key points in the timeline (0 to 1)
@@ -116,13 +119,16 @@ export default function Hero() {
     const labelTimes = labels.map(l => tl.labels[l] / tl.duration());
     
     // Find the next point that is significantly ahead of current progress
-    // (Add a small buffer 0.01 to avoid sticking if we are exactly on a point)
+    // (Add a small buffer 0.05 to avoid sticking if we are exactly on a point)
     const nextTime = labelTimes.find(t => t > progress + 0.05);
 
     if (nextTime !== undefined) {
       // Calculate scroll position for this progress
       const targetScroll = st.start + (st.end - st.start) * nextTime;
       gsap.to(window, { scrollTo: targetScroll, duration: 2, ease: "power2.inOut" });
+    } else if (progress > 0.9) {
+      // If we are at the end, scroll back to start
+      gsap.to(window, { scrollTo: st.start, duration: 2, ease: "power2.inOut" });
     }
   };
 
