@@ -4,10 +4,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { Terminal, ArrowLeft, LogIn, UserPlus } from "lucide-react";
+import { Terminal, ArrowLeft, LogIn, UserPlus, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type AuthMode = "login" | "register";
+
+function validateUsername(username: string): string | null {
+  if (username.length < 3) return "Username must be at least 3 characters";
+  if (username.length > 20) return "Username must be at most 20 characters";
+  if (!/^[a-zA-Z0-9_]+$/.test(username)) return "Only letters, numbers, and underscores allowed";
+  return null;
+}
+
+function validatePassword(password: string): string | null {
+  if (password.length < 6) return "Password must be at least 6 characters";
+  if (password.length > 100) return "Password must be at most 100 characters";
+  return null;
+}
 
 export default function AuthPage() {
   const { login, register } = useAuth();
@@ -16,6 +29,26 @@ export default function AuthPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
+  const handleUsernameChange = (val: string) => {
+    setUsername(val);
+    if (mode === "register" && val.length > 0) {
+      setUsernameError(validateUsername(val));
+    } else {
+      setUsernameError(null);
+    }
+  };
+
+  const handlePasswordChange = (val: string) => {
+    setPassword(val);
+    if (mode === "register" && val.length > 0) {
+      setPasswordError(validatePassword(val));
+    } else {
+      setPasswordError(null);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,6 +56,14 @@ export default function AuthPage() {
       toast({ title: "Error", description: "Please fill in all fields", variant: "destructive" });
       return;
     }
+
+    if (mode === "register") {
+      const uErr = validateUsername(username);
+      const pErr = validatePassword(password);
+      if (uErr) { setUsernameError(uErr); return; }
+      if (pErr) { setPasswordError(pErr); return; }
+    }
+
     setLoading(true);
     try {
       if (mode === "login") {
@@ -62,10 +103,18 @@ export default function AuthPage() {
                 data-testid="input-username"
                 placeholder="Enter username"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="bg-background/50 border-primary/20"
+                onChange={(e) => handleUsernameChange(e.target.value)}
+                className={`bg-background/50 ${usernameError ? 'border-red-500' : 'border-primary/20'}`}
                 autoComplete="username"
               />
+              {usernameError && (
+                <div className="flex items-center gap-1 text-red-400 text-xs font-mono" data-testid="error-username">
+                  <AlertCircle className="w-3 h-3" /> {usernameError}
+                </div>
+              )}
+              {mode === "register" && !usernameError && username.length === 0 && (
+                <div className="text-xs font-mono text-muted-foreground">3-20 characters, letters, numbers, underscores only</div>
+              )}
             </div>
             <div className="space-y-2">
               <Label className="font-mono text-xs uppercase text-primary">Password</Label>
@@ -74,10 +123,18 @@ export default function AuthPage() {
                 type="password"
                 placeholder="Enter password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="bg-background/50 border-primary/20"
+                onChange={(e) => handlePasswordChange(e.target.value)}
+                className={`bg-background/50 ${passwordError ? 'border-red-500' : 'border-primary/20'}`}
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
               />
+              {passwordError && (
+                <div className="flex items-center gap-1 text-red-400 text-xs font-mono" data-testid="error-password">
+                  <AlertCircle className="w-3 h-3" /> {passwordError}
+                </div>
+              )}
+              {mode === "register" && !passwordError && password.length === 0 && (
+                <div className="text-xs font-mono text-muted-foreground">At least 6 characters</div>
+              )}
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-3 px-4 pb-6">
@@ -97,7 +154,7 @@ export default function AuthPage() {
               type="button"
               variant="ghost"
               className="w-full text-xs text-muted-foreground"
-              onClick={() => { setMode(mode === "login" ? "register" : "login"); setUsername(""); setPassword(""); }}
+              onClick={() => { setMode(mode === "login" ? "register" : "login"); setUsername(""); setPassword(""); setUsernameError(null); setPasswordError(null); }}
             >
               {mode === "login" ? "Don't have an account? Register" : "Already have an account? Login"}
             </Button>

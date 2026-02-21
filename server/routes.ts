@@ -4,7 +4,7 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { storage } from "./storage";
 import { pool } from "./db";
-import { insertUserSchema, profileSchema, insertScheduleSchema, insertAssignmentSchema, insertNoticeSchema } from "@shared/schema";
+import { insertUserSchema, profileSchema, insertScheduleSchema, insertAssignmentSchema, insertNoticeSchema, insertChatMessageSchema, insertChannelSchema } from "@shared/schema";
 import { scryptSync, randomBytes, timingSafeEqual } from "crypto";
 
 const PgStore = connectPgSimple(session);
@@ -61,12 +61,25 @@ export async function registerRoutes(
     });
   }
 
+  function requireActive(req: Request, res: Response, next: Function) {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: "Not authenticated" });
+    }
+    storage.getUser(req.session.userId).then(user => {
+      if (!user || (user.role !== "admin" && user.status !== "active")) {
+        return res.status(403).json({ message: "Account not active" });
+      }
+      next();
+    });
+  }
+
   // Auth routes
   app.post("/api/auth/register", async (req: Request, res: Response) => {
     try {
       const parsed = insertUserSchema.safeParse(req.body);
       if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid input" });
+        const firstError = parsed.error.errors[0];
+        return res.status(400).json({ message: firstError?.message || "Invalid input" });
       }
       const existing = await storage.getUserByUsername(parsed.data.username);
       if (existing) {
@@ -86,16 +99,16 @@ export async function registerRoutes(
 
   app.post("/api/auth/login", async (req: Request, res: Response) => {
     try {
-      const parsed = insertUserSchema.safeParse(req.body);
-      if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid input" });
+      const { username, password } = req.body;
+      if (!username || !password) {
+        return res.status(400).json({ message: "Username and password required" });
       }
-      const user = await storage.getUserByUsername(parsed.data.username);
-      if (!user || !verifyPassword(parsed.data.password, user.password)) {
+      const user = await storage.getUserByUsername(username);
+      if (!user || !verifyPassword(password, user.password)) {
         return res.status(401).json({ message: "Invalid username or password" });
       }
       req.session.userId = user.id;
-      const { password, ...safeUser } = user;
+      const { password: _, ...safeUser } = user;
       res.json(safeUser);
     } catch (error) {
       res.status(500).json({ message: "Login failed" });
@@ -147,7 +160,7 @@ export async function registerRoutes(
   app.patch("/api/admin/applicants/:id/status", requireAdmin, async (req: Request, res: Response) => {
     try {
       const { status } = req.body;
-      if (!["pending", "payment", "active", "rejected"].includes(status)) {
+      if (!["pending", "payment", "active", "rejected", "setup"].includes(status)) {
         return res.status(400).json({ message: "Invalid status" });
       }
       const user = await storage.updateUserStatus(req.params.id as string, status);
@@ -158,19 +171,58 @@ export async function registerRoutes(
     }
   });
 
+  // Admin: Confirm payment for a student
+  app.post("/api/admin/applicants/:id/confirm-payment", requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const student = await storage.getUser(req.params.id as string);
+      if (!student) {
+        return res.status(404).json({ message: "Student not found" });
+      }
+      if (!student.paymentCode) {
+        return res.status(400).json({ message: "Student has not submitted a payment code yet" });
+      }
+      if (student.paymentConfirmed) {
+        return res.status(400).json({ message: "Payment already confirmed" });
+      }
+      const user = await storage.confirmPayment(req.params.id as string);
+      const { password, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error) {
+      res.status(500).json({ message: "Payment confirmation failed" });
+    }
+  });
+
   // Admin: Finance stats
   app.get("/api/admin/stats", requireAdmin, async (_req: Request, res: Response) => {
     const allStudents = await storage.getAllStudents();
     const active = allStudents.filter(s => s.status === "active");
     const pending = allStudents.filter(s => s.status === "pending");
     const paymentPending = allStudents.filter(s => s.status === "payment");
+    const confirmed = allStudents.filter(s => s.paymentConfirmed);
     res.json({
       totalStudents: allStudents.length,
       activeStudents: active.length,
       pendingApplicants: pending.length,
       paymentPending: paymentPending.length,
+      confirmedPayments: confirmed.length,
       weeklyRevenue: active.length * 800,
+      totalRevenue: confirmed.length * 800,
     });
+  });
+
+  // Student: submit payment code
+  app.post("/api/confirm-payment", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const { paymentCode } = req.body;
+      if (!paymentCode || typeof paymentCode !== "string" || paymentCode.trim().length < 4) {
+        return res.status(400).json({ message: "Please enter a valid payment confirmation code (at least 4 characters)" });
+      }
+      const user = await storage.updatePaymentInfo(req.session.userId!, paymentCode.trim());
+      const { password, ...safeUser } = user;
+      res.json(safeUser);
+    } catch (error) {
+      res.status(500).json({ message: "Payment submission failed" });
+    }
   });
 
   // Schedule items
@@ -233,11 +285,64 @@ export async function registerRoutes(
     res.json({ message: "Deleted" });
   });
 
-  // Student: confirm payment (moves to active)
-  app.post("/api/confirm-payment", requireAuth, async (req: Request, res: Response) => {
-    const user = await storage.updateUserStatus(req.session.userId!, "active");
-    const { password, ...safeUser } = user;
-    res.json(safeUser);
+  // Chat messages
+  app.get("/api/chat", requireActive, async (_req: Request, res: Response) => {
+    const messages = await storage.getChatMessages(200);
+    res.json(messages);
+  });
+
+  app.post("/api/chat", requireActive, async (req: Request, res: Response) => {
+    try {
+      const parsed = insertChatMessageSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Message is required (max 1000 characters)" });
+      }
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) return res.status(401).json({ message: "User not found" });
+      const msg = await storage.createChatMessage({
+        userId: user.id,
+        username: user.name || user.username,
+        role: user.role,
+        message: parsed.data.message,
+      });
+      res.status(201).json(msg);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  // Channels
+  app.get("/api/channels", requireActive, async (_req: Request, res: Response) => {
+    const items = await storage.getChannels();
+    res.json(items);
+  });
+
+  app.post("/api/channels", requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const parsed = insertChannelSchema.safeParse(req.body);
+      if (!parsed.success) {
+        const firstError = parsed.error.errors[0];
+        return res.status(400).json({ message: firstError?.message || "Invalid channel data" });
+      }
+      const channel = await storage.createChannel(parsed.data);
+      res.status(201).json(channel);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create channel" });
+    }
+  });
+
+  app.patch("/api/channels/:id", requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const channel = await storage.updateChannel(req.params.id as string, req.body);
+      res.json(channel);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update channel" });
+    }
+  });
+
+  app.delete("/api/channels/:id", requireAdmin, async (req: Request, res: Response) => {
+    await storage.deleteChannel(req.params.id as string);
+    res.json({ message: "Deleted" });
   });
 
   return httpServer;

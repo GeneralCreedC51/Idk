@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Terminal, Users, DollarSign, Send, LogOut, Check, X, ShieldAlert, Plus, Clock, FolderGit2, Trash2 } from "lucide-react";
+import { Terminal, Users, DollarSign, Send, LogOut, Check, X, ShieldAlert, Plus, Clock, FolderGit2, Trash2, MessageSquare, Video, Phone, ExternalLink, CheckCircle, AlertCircle, Eye } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 
@@ -32,7 +32,7 @@ export default function AdminPage() {
     }
   }, [user, isLoading, setLocation]);
 
-  const [activeTab, setActiveTab] = useState<"users" | "finance" | "content" | "comms">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "finance" | "content" | "channels" | "chat" | "comms">("users");
 
   const { data: applicants = [] } = useQuery({
     queryKey: ["admin-applicants"],
@@ -61,8 +61,25 @@ export default function AdminPage() {
     },
   });
 
+  const confirmPaymentMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest(`/api/admin/applicants/${id}/confirm-payment`, { method: "POST" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-applicants"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+      toast({ title: "Payment Confirmed", description: "Student is now active" });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
   const handleAction = (id: string, action: "accept" | "deny") => {
     statusMutation.mutate({ id, status: action === "accept" ? "payment" : "rejected" });
+  };
+
+  const handleDropStudent = (id: string) => {
+    statusMutation.mutate({ id, status: "rejected" });
   };
 
   if (isLoading || !user) return null;
@@ -88,6 +105,8 @@ export default function AdminPage() {
             { key: "users" as const, icon: Users, label: "APPLICANTS" },
             { key: "finance" as const, icon: DollarSign, label: "FINANCES" },
             { key: "content" as const, icon: FolderGit2, label: "CONTENT" },
+            { key: "channels" as const, icon: Video, label: "CHANNELS" },
+            { key: "chat" as const, icon: MessageSquare, label: "CHAT" },
             { key: "comms" as const, icon: Send, label: "COMMS_LINK" },
           ].map(({ key, icon: Icon, label }) => (
             <Button
@@ -104,9 +123,11 @@ export default function AdminPage() {
         <main className="flex-1 overflow-auto bg-green-950/5 p-4 relative min-h-0">
           <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] z-10 bg-[length:100%_2px,3px_100%] opacity-20"></div>
 
-          {activeTab === "users" && <ApplicantsTab applicants={applicants} onAction={handleAction} />}
-          {activeTab === "finance" && <FinanceTab stats={stats} />}
+          {activeTab === "users" && <ApplicantsTab applicants={applicants} onAction={handleAction} onDrop={handleDropStudent} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} />}
+          {activeTab === "finance" && <FinanceTab stats={stats} applicants={applicants} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} />}
           {activeTab === "content" && <ContentTab />}
+          {activeTab === "channels" && <ChannelsTab />}
+          {activeTab === "chat" && <AdminChatTab />}
           {activeTab === "comms" && <CommsTab />}
         </main>
       </div>
@@ -114,12 +135,39 @@ export default function AdminPage() {
   );
 }
 
-function ApplicantsTab({ applicants, onAction }: { applicants: any[]; onAction: (id: string, action: "accept" | "deny") => void }) {
+function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment }: { applicants: any[]; onAction: (id: string, action: "accept" | "deny") => void; onDrop: (id: string) => void; onConfirmPayment: (id: string) => void }) {
+  const [selectedUser, setSelectedUser] = useState<any>(null);
   const pending = applicants.filter((u: any) => u.status === "pending");
-  const others = applicants.filter((u: any) => u.status !== "pending" && u.status !== "setup");
+  const paymentWaiting = applicants.filter((u: any) => u.status === "payment");
+  const active = applicants.filter((u: any) => u.status === "active");
+  const others = applicants.filter((u: any) => !["pending", "setup", "payment", "active"].includes(u.status));
 
   return (
     <div className="space-y-4 md:space-y-6">
+      {selectedUser && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
+          <div className="bg-black border border-green-500/50 p-6 max-w-md w-full space-y-3">
+            <div className="flex justify-between items-center border-b border-green-500/30 pb-2">
+              <h3 className="font-bold text-lg">STUDENT_PROFILE</h3>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedUser(null)} className="text-green-500">
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="space-y-2 text-sm">
+              <div><span className="text-green-500/70">USERNAME:</span> {selectedUser.username}</div>
+              <div><span className="text-green-500/70">NAME:</span> {selectedUser.name || "N/A"}</div>
+              <div><span className="text-green-500/70">AGE:</span> {selectedUser.age || "N/A"}</div>
+              <div><span className="text-green-500/70">INTEREST:</span> {selectedUser.interest || "N/A"}</div>
+              <div><span className="text-green-500/70">REASON:</span> {selectedUser.reason || "N/A"}</div>
+              <div><span className="text-green-500/70">STATUS:</span> <span className={selectedUser.status === "active" ? "text-green-400" : selectedUser.status === "rejected" ? "text-red-400" : "text-yellow-400"}>{selectedUser.status?.toUpperCase()}</span></div>
+              <div><span className="text-green-500/70">APPLIED:</span> {selectedUser.appliedAt ? new Date(selectedUser.appliedAt).toLocaleDateString() : "N/A"}</div>
+              <div><span className="text-green-500/70">PAYMENT CODE:</span> {selectedUser.paymentCode || "N/A"}</div>
+              <div><span className="text-green-500/70">PAYMENT CONFIRMED:</span> {selectedUser.paymentConfirmed ? <span className="text-green-400">YES</span> : <span className="text-red-400">NO</span>}</div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <h2 className="text-sm md:text-lg border-b border-green-500/30 pb-2 mb-4">PENDING_APPROVAL_QUEUE ({pending.length})</h2>
       <div className="grid gap-4">
         {pending.length === 0 && (
@@ -127,14 +175,20 @@ function ApplicantsTab({ applicants, onAction }: { applicants: any[]; onAction: 
         )}
         {pending.map((user: any) => (
           <div key={user.id} className="flex flex-col md:flex-row items-start md:items-center justify-between p-4 border border-green-500/30 bg-black/40 hover:bg-green-500/5 transition-colors gap-4 md:gap-0">
-            <div>
-              <div className="font-bold text-base md:text-lg">{user.name || user.username} <span className="text-xs opacity-50">[{user.appliedAt ? new Date(user.appliedAt).toLocaleDateString() : "N/A"}]</span></div>
+            <div className="flex-1">
+              <div className="font-bold text-base md:text-lg">
+                {user.name || user.username}
+                <span className="text-xs opacity-50 ml-2">[{user.appliedAt ? new Date(user.appliedAt).toLocaleDateString() : "N/A"}]</span>
+              </div>
               <div className="text-xs md:text-sm opacity-70">
                 Focus: {user.interest || "N/A"} | Age: {user.age || "N/A"}
                 {user.reason && <> | Reason: {user.reason}</>}
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto">
+              <Button size="sm" variant="ghost" className="text-green-500/50 hover:text-green-400" onClick={() => setSelectedUser(user)}>
+                <Eye className="w-4 h-4" />
+              </Button>
               <Button size="sm" className="bg-green-600 hover:bg-green-500 text-black font-bold flex-1 md:flex-auto" onClick={() => onAction(user.id, "accept")}>
                 <Check className="w-4 h-4 mr-1" /> ACCEPT
               </Button>
@@ -146,9 +200,69 @@ function ApplicantsTab({ applicants, onAction }: { applicants: any[]; onAction: 
         ))}
       </div>
 
+      {paymentWaiting.length > 0 && (
+        <>
+          <h2 className="text-sm md:text-lg border-b border-yellow-500/30 pb-2 mb-4 mt-8 text-yellow-400">AWAITING_PAYMENT_VERIFICATION ({paymentWaiting.length})</h2>
+          <div className="grid gap-4">
+            {paymentWaiting.map((user: any) => (
+              <div key={user.id} className="flex flex-col md:flex-row items-start md:items-center justify-between p-4 border border-yellow-500/30 bg-yellow-900/5 gap-4">
+                <div className="flex-1">
+                  <div className="font-bold text-yellow-400">{user.name || user.username}</div>
+                  <div className="text-xs opacity-70">
+                    {user.paymentCode ? (
+                      <span>Payment Code: <span className="text-yellow-300 font-bold">{user.paymentCode}</span> | Submitted: {user.paymentDate ? new Date(user.paymentDate).toLocaleDateString() : "N/A"}</span>
+                    ) : (
+                      <span className="text-red-400">No payment code submitted yet</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex gap-2 w-full md:w-auto">
+                  <Button size="sm" variant="ghost" className="text-green-500/50 hover:text-green-400" onClick={() => setSelectedUser(user)}>
+                    <Eye className="w-4 h-4" />
+                  </Button>
+                  {user.paymentCode && (
+                    <Button size="sm" className="bg-green-600 hover:bg-green-500 text-black font-bold flex-1 md:flex-auto" onClick={() => onConfirmPayment(user.id)}>
+                      <CheckCircle className="w-4 h-4 mr-1" /> VERIFY PAYMENT
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" className="border-red-500 text-red-500 hover:bg-red-950/50 flex-1 md:flex-auto" onClick={() => onAction(user.id, "deny")}>
+                    <X className="w-4 h-4 mr-1" /> DENY
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {active.length > 0 && (
+        <>
+          <h2 className="text-sm md:text-lg border-b border-green-500/30 pb-2 mb-4 mt-8">ACTIVE_STUDENTS ({active.length})</h2>
+          <div className="grid gap-2">
+            {active.map((user: any) => (
+              <div key={user.id} className="flex flex-col md:flex-row items-start md:items-center justify-between p-3 border border-green-500/20 bg-black/20 gap-2">
+                <div className="flex-1">
+                  <span className="font-bold">{user.name || user.username}</span>
+                  <span className="text-xs opacity-50 ml-2">{user.interest || ""}</span>
+                  {user.paymentConfirmed && <span className="text-xs text-green-400 ml-2">[PAID]</span>}
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="ghost" className="text-green-500/50 hover:text-green-400" onClick={() => setSelectedUser(user)}>
+                    <Eye className="w-4 h-4" />
+                  </Button>
+                  <Button size="sm" variant="outline" className="border-red-500/50 text-red-500 hover:bg-red-950/50 text-xs" onClick={() => onDrop(user.id)}>
+                    DROP
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       {others.length > 0 && (
         <>
-          <h2 className="text-sm md:text-lg border-b border-green-500/30 pb-2 mb-4 mt-8">PROCESSED_APPLICATIONS ({others.length})</h2>
+          <h2 className="text-sm md:text-lg border-b border-green-500/30 pb-2 mb-4 mt-8">OTHER_APPLICANTS ({others.length})</h2>
           <div className="grid gap-2">
             {others.map((user: any) => (
               <div key={user.id} className="flex flex-col md:flex-row items-start md:items-center justify-between p-3 border border-green-500/20 bg-black/20 gap-2">
@@ -156,7 +270,7 @@ function ApplicantsTab({ applicants, onAction }: { applicants: any[]; onAction: 
                   <span className="font-bold">{user.name || user.username}</span>
                   <span className="text-xs opacity-50 ml-2">{user.interest || ""}</span>
                 </div>
-                <span className={`text-xs px-3 py-1 border ${user.status === "active" ? "border-green-500/50 text-green-400" : user.status === "rejected" ? "border-red-500/50 text-red-400" : "border-yellow-500/50 text-yellow-400"}`}>
+                <span className={`text-xs px-3 py-1 border ${user.status === "rejected" ? "border-red-500/50 text-red-400" : "border-yellow-500/50 text-yellow-400"}`}>
                   {user.status.toUpperCase()}
                 </span>
               </div>
@@ -168,7 +282,10 @@ function ApplicantsTab({ applicants, onAction }: { applicants: any[]; onAction: 
   );
 }
 
-function FinanceTab({ stats }: { stats: any }) {
+function FinanceTab({ stats, applicants, onConfirmPayment }: { stats: any; applicants: any[]; onConfirmPayment: (id: string) => void }) {
+  const paymentPending = applicants.filter((u: any) => u.status === "payment");
+  const paid = applicants.filter((u: any) => u.paymentConfirmed);
+
   return (
     <div className="space-y-4 md:space-y-6">
       <h2 className="text-sm md:text-lg border-b border-green-500/30 pb-2 mb-4">REVENUE_STREAM_ANALYSIS</h2>
@@ -186,7 +303,7 @@ function FinanceTab({ stats }: { stats: any }) {
           <div className="text-xs opacity-70">PAYMENTS PENDING</div>
         </div>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
         <div className="p-4 border border-green-500/20 bg-black/20 text-center">
           <div className="text-xl font-bold mb-1">{stats?.totalStudents || 0}</div>
           <div className="text-xs opacity-70">TOTAL REGISTERED</div>
@@ -195,7 +312,54 @@ function FinanceTab({ stats }: { stats: any }) {
           <div className="text-xl font-bold mb-1">{stats?.pendingApplicants || 0}</div>
           <div className="text-xs opacity-70">PENDING REVIEW</div>
         </div>
+        <div className="p-4 border border-green-500/20 bg-black/20 text-center">
+          <div className="text-xl font-bold mb-1">${stats?.totalRevenue?.toLocaleString() || 0}</div>
+          <div className="text-xs opacity-70">TOTAL CONFIRMED REVENUE</div>
+        </div>
       </div>
+
+      {paymentPending.length > 0 && (
+        <div className="mt-6">
+          <h3 className="text-sm border-b border-yellow-500/30 pb-2 mb-3 text-yellow-400">PENDING_PAYMENT_VERIFICATIONS</h3>
+          <div className="space-y-2">
+            {paymentPending.map((u: any) => (
+              <div key={u.id} className="flex flex-col md:flex-row items-start md:items-center justify-between p-3 border border-yellow-500/20 bg-yellow-900/5 gap-2">
+                <div>
+                  <span className="font-bold text-yellow-400">{u.name || u.username}</span>
+                  {u.paymentCode ? (
+                    <span className="text-xs ml-2">Code: <span className="text-yellow-300 font-bold">{u.paymentCode}</span></span>
+                  ) : (
+                    <span className="text-xs text-red-400 ml-2">No code submitted</span>
+                  )}
+                </div>
+                {u.paymentCode && (
+                  <Button size="sm" className="bg-green-600 hover:bg-green-500 text-black font-bold" onClick={() => onConfirmPayment(u.id)}>
+                    <CheckCircle className="w-4 h-4 mr-1" /> VERIFY
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {paid.length > 0 && (
+        <div className="mt-6">
+          <h3 className="text-sm border-b border-green-500/30 pb-2 mb-3">CONFIRMED_PAYMENTS ({paid.length})</h3>
+          <div className="space-y-2">
+            {paid.map((u: any) => (
+              <div key={u.id} className="flex items-center justify-between p-3 border border-green-500/20 bg-green-900/5">
+                <div>
+                  <span className="font-bold">{u.name || u.username}</span>
+                  <span className="text-xs text-green-400 ml-2">[VERIFIED]</span>
+                  <span className="text-xs opacity-50 ml-2">Code: {u.paymentCode}</span>
+                </div>
+                <span className="text-green-400 text-sm font-bold">$800</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -286,6 +450,207 @@ function ContentTab() {
           ))}
           {assignmentsList.length === 0 && <div className="text-green-500/30 text-center py-4">NO ASSIGNMENTS</div>}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function ChannelsTab() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [name, setName] = useState("");
+  const [type, setType] = useState<"video" | "voice">("video");
+  const [url, setUrl] = useState("");
+
+  const { data: channelsList = [] } = useQuery({
+    queryKey: ["channels"],
+    queryFn: () => apiRequest("/api/channels"),
+  });
+
+  const addChannel = useMutation({
+    mutationFn: () => apiRequest("/api/channels", { method: "POST", body: JSON.stringify({ name, type, url }) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["channels"] });
+      setName("");
+      setUrl("");
+      toast({ title: "Channel Created", description: "Students can now access this channel" });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const toggleChannel = useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) =>
+      apiRequest(`/api/channels/${id}`, { method: "PATCH", body: JSON.stringify({ active }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["channels"] }),
+  });
+
+  const deleteChannel = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/channels/${id}`, { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["channels"] }),
+  });
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-sm md:text-lg border-b border-green-500/30 pb-2 mb-4 flex items-center gap-2">
+        <Video className="w-4 h-4" /> CHANNEL_MANAGER
+      </h2>
+
+      <div className="p-4 border border-green-500/20 bg-black/40 space-y-3">
+        <div className="text-xs text-green-500/70 mb-2">CREATE NEW CHANNEL</div>
+        <div className="flex flex-col md:flex-row gap-2">
+          <Input
+            placeholder="Channel name"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            className="bg-black border-green-500/30 text-green-500 placeholder:text-green-500/30 flex-1"
+          />
+          <select
+            value={type}
+            onChange={e => setType(e.target.value as "video" | "voice")}
+            className="bg-black border border-green-500/30 text-green-500 px-3 py-2 text-sm rounded"
+          >
+            <option value="video">Video</option>
+            <option value="voice">Voice</option>
+          </select>
+          <Input
+            placeholder="URL (e.g. https://zoom.us/j/...)"
+            value={url}
+            onChange={e => setUrl(e.target.value)}
+            className="bg-black border-green-500/30 text-green-500 placeholder:text-green-500/30 flex-1"
+          />
+          <Button
+            size="sm"
+            className="bg-green-600 hover:bg-green-500 text-black font-bold"
+            onClick={() => addChannel.mutate()}
+            disabled={!name.trim() || !url.trim()}
+          >
+            <Plus className="w-4 h-4 mr-1" /> ADD
+          </Button>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        {channelsList.map((ch: any) => (
+          <div key={ch.id} className={`flex flex-col md:flex-row items-start md:items-center justify-between p-3 border bg-black/40 gap-2 ${ch.active ? "border-green-500/30" : "border-red-500/20 opacity-50"}`}>
+            <div className="flex items-center gap-3 flex-1">
+              {ch.type === "video" ? <Video className="w-4 h-4 text-blue-400" /> : <Phone className="w-4 h-4 text-green-400" />}
+              <div>
+                <div className="font-bold">{ch.name}</div>
+                <div className="text-xs opacity-50 truncate max-w-[300px]">{ch.url}</div>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <span className={`text-xs px-2 py-1 border ${ch.active ? "border-green-500/50 text-green-400" : "border-red-500/50 text-red-400"}`}>
+                {ch.active ? "ACTIVE" : "DISABLED"}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={ch.active ? "text-yellow-500 hover:text-yellow-400" : "text-green-500 hover:text-green-400"}
+                onClick={() => toggleChannel.mutate({ id: ch.id, active: !ch.active })}
+              >
+                {ch.active ? "DISABLE" : "ENABLE"}
+              </Button>
+              <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-400" onClick={() => deleteChannel.mutate(ch.id)}>
+                <Trash2 className="w-3 h-3" />
+              </Button>
+            </div>
+          </div>
+        ))}
+        {channelsList.length === 0 && (
+          <div className="text-green-500/30 text-center py-8">
+            NO CHANNELS CONFIGURED<br />
+            <span className="text-xs">Add a Zoom, Google Meet, or Discord link above</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function AdminChatTab() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [message, setMessage] = useState("");
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const { data: messages = [] } = useQuery({
+    queryKey: ["chat-messages"],
+    queryFn: () => apiRequest("/api/chat"),
+    refetchInterval: 3000,
+  });
+
+  const sendMessage = useMutation({
+    mutationFn: (msg: string) => apiRequest("/api/chat", { method: "POST", body: JSON.stringify({ message: msg }) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["chat-messages"] });
+      setMessage("");
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSend = () => {
+    if (!message.trim()) return;
+    sendMessage.mutate(message.trim());
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full">
+      <h2 className="text-sm md:text-lg border-b border-green-500/30 pb-2 mb-4 flex items-center gap-2">
+        <MessageSquare className="w-4 h-4" /> GROUP_CHAT_MONITOR
+      </h2>
+
+      <div className="flex-1 overflow-y-auto space-y-3 min-h-0 mb-4" style={{ maxHeight: "calc(100vh - 250px)" }}>
+        {messages.length === 0 && (
+          <div className="text-green-500/30 text-center py-8">NO MESSAGES YET</div>
+        )}
+        {messages.map((msg: any) => {
+          const isAdmin = msg.role === "admin";
+          return (
+            <div key={msg.id} className={`p-2 border ${isAdmin ? "border-yellow-500/30 bg-yellow-900/10" : "border-green-500/20 bg-black/40"}`}>
+              <div className="flex items-center gap-2 mb-1">
+                <span className={`text-xs font-bold ${isAdmin ? "text-yellow-400" : "text-green-400"}`}>
+                  {isAdmin ? "[ADMIN]" : "[STUDENT]"} {msg.username}
+                </span>
+                <span className="text-[10px] text-green-500/30">
+                  {new Date(msg.createdAt).toLocaleString()}
+                </span>
+              </div>
+              <div className="text-sm">{msg.message}</div>
+            </div>
+          );
+        })}
+        <div ref={messagesEndRef} />
+      </div>
+
+      <div className="flex gap-2 border-t border-green-500/30 pt-4 shrink-0">
+        <Input
+          placeholder="Type admin message..."
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={handleKeyDown}
+          className="bg-black border-green-500/30 text-green-500 placeholder:text-green-500/30 flex-1"
+          maxLength={1000}
+        />
+        <Button
+          className="bg-green-600 hover:bg-green-500 text-black font-bold"
+          onClick={handleSend}
+          disabled={!message.trim() || sendMessage.isPending}
+        >
+          <Send className="w-4 h-4 mr-1" /> SEND
+        </Button>
       </div>
     </div>
   );

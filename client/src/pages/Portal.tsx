@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Lock, CreditCard, CheckCircle, Clock, User, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut } from "lucide-react";
+import { Lock, CreditCard, CheckCircle, Clock, User, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut, Send, X, ExternalLink, Phone } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useToast } from "@/hooks/use-toast";
 
@@ -147,13 +147,22 @@ function RejectedStep() {
 }
 
 function PaymentStep({ onComplete }: { onComplete: () => void }) {
+  const [paymentCode, setPaymentCode] = useState("");
   const [processing, setProcessing] = useState(false);
   const { toast } = useToast();
+  const { user } = useAuth();
+
+  const alreadySubmitted = !!user?.paymentCode;
 
   const handlePay = async () => {
+    if (!paymentCode.trim() || paymentCode.trim().length < 4) {
+      toast({ title: "Error", description: "Please enter a valid payment confirmation code (at least 4 characters)", variant: "destructive" });
+      return;
+    }
     setProcessing(true);
     try {
-      await apiRequest("/api/confirm-payment", { method: "POST" });
+      await apiRequest("/api/confirm-payment", { method: "POST", body: JSON.stringify({ paymentCode: paymentCode.trim() }) });
+      toast({ title: "Submitted", description: "Your payment code has been submitted for verification. An admin will confirm it shortly." });
       onComplete();
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
@@ -173,32 +182,50 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
           <span className="font-mono text-sm">Weekly Tuition</span>
           <span className="font-display font-bold text-xl">$800.00</span>
         </div>
-        
-        <div className="space-y-2 opacity-75 pointer-events-none">
-          <Label className="font-mono text-xs uppercase">Card Number</Label>
-          <div className="flex flex-wrap sm:flex-nowrap gap-2">
-            <Input value="4242 4242 4242 4242" readOnly className="font-mono bg-background/50 border-primary/20 w-full sm:w-auto flex-1" />
-            <Input value="12/26" className="w-24 font-mono bg-background/50 border-primary/20" readOnly />
-            <Input value="123" className="w-20 font-mono bg-background/50 border-primary/20" readOnly />
-          </div>
+
+        <div className="p-4 border border-yellow-500/30 bg-yellow-900/10 rounded">
+          <p className="font-mono text-xs text-yellow-400 mb-2">PAYMENT INSTRUCTIONS:</p>
+          <ol className="font-mono text-xs text-muted-foreground space-y-1 list-decimal list-inside">
+            <li>Complete your payment via the method provided by the academy</li>
+            <li>Enter the confirmation code / receipt number below</li>
+            <li>An admin will verify and activate your account</li>
+          </ol>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-4">
-           <Button variant="outline" className="flex-1 border-primary/20">Google Pay</Button>
-           <Button variant="outline" className="flex-1 border-primary/20">Apple Pay</Button>
-        </div>
+        {alreadySubmitted ? (
+          <div className="p-4 border border-green-500/30 bg-green-900/10 rounded text-center">
+            <CheckCircle className="w-8 h-8 text-green-400 mx-auto mb-2" />
+            <p className="font-mono text-sm text-green-400">Payment code submitted!</p>
+            <p className="font-mono text-xs text-muted-foreground mt-1">Waiting for admin verification...</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <Label className="font-mono text-xs uppercase text-primary">Payment Confirmation Code</Label>
+            <Input
+              data-testid="input-payment-code"
+              placeholder="Enter your confirmation code or receipt #"
+              value={paymentCode}
+              onChange={(e) => setPaymentCode(e.target.value)}
+              className="bg-background/50 border-primary/20 font-mono"
+            />
+          </div>
+        )}
       </CardContent>
-      <CardFooter>
-        <Button data-testid="button-confirm-payment" onClick={handlePay} className="w-full bg-primary text-background font-bold" disabled={processing}>
-          {processing ? "PROCESSING TRANSACTION..." : "CONFIRM PAYMENT"}
-        </Button>
-      </CardFooter>
+      {!alreadySubmitted && (
+        <CardFooter>
+          <Button data-testid="button-confirm-payment" onClick={handlePay} className="w-full bg-primary text-background font-bold" disabled={processing || !paymentCode.trim()}>
+            {processing ? "SUBMITTING..." : "SUBMIT PAYMENT CODE"}
+          </Button>
+        </CardFooter>
+      )}
     </Card>
   );
 }
 
 function StudentDashboard() {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const [showChat, setShowChat] = useState(false);
+
   const { data: schedule } = useQuery({
     queryKey: ["schedule"],
     queryFn: () => apiRequest("/api/schedule"),
@@ -211,6 +238,14 @@ function StudentDashboard() {
     queryKey: ["notices"],
     queryFn: () => apiRequest("/api/notices"),
   });
+  const { data: channelsList } = useQuery({
+    queryKey: ["channels"],
+    queryFn: () => apiRequest("/api/channels"),
+  });
+
+  const activeChannels = (channelsList || []).filter((c: any) => c.active);
+  const videoChannels = activeChannels.filter((c: any) => c.type === "video");
+  const voiceChannels = activeChannels.filter((c: any) => c.type === "voice");
 
   return (
     <div className="space-y-6 md:space-y-8">
@@ -220,18 +255,74 @@ function StudentDashboard() {
             STUDENT<span className="text-primary">.DASHBOARD</span>
           </h1>
           <p className="font-mono text-xs sm:text-sm md:text-base text-muted-foreground">
-            Welcome back, Cadet. System Status: <span className="text-primary">OPTIMAL</span>.
+            Welcome back, {user?.name || user?.username || "Cadet"}. Status: <span className="text-primary">ACTIVE</span>
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
-           <Button className="bg-secondary text-white hover:bg-secondary/90 w-full sm:w-auto h-11">
-             <Video className="mr-2 w-4 h-4"/> Join Voice
-           </Button>
-           <Button variant="outline" className="border-primary/50 text-primary hover:bg-primary/10 w-full sm:w-auto h-11">
-             <MessageSquare className="mr-2 w-4 h-4"/> Group Chat
-           </Button>
+          {videoChannels.length > 0 ? (
+            <a href={videoChannels[0].url} target="_blank" rel="noopener noreferrer" className="inline-flex">
+              <Button className="bg-secondary text-white hover:bg-secondary/90 w-full sm:w-auto h-11" data-testid="button-join-video">
+                <Video className="mr-2 w-4 h-4"/> Join Video
+              </Button>
+            </a>
+          ) : (
+            <Button className="bg-secondary/50 text-white/50 w-full sm:w-auto h-11 cursor-not-allowed" disabled data-testid="button-join-video">
+              <Video className="mr-2 w-4 h-4"/> No Video Channel
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            className="border-primary/50 text-primary hover:bg-primary/10 w-full sm:w-auto h-11"
+            onClick={() => setShowChat(true)}
+            data-testid="button-open-chat"
+          >
+            <MessageSquare className="mr-2 w-4 h-4"/> Group Chat
+          </Button>
         </div>
       </div>
+
+      {user && (
+        <Card className="border-primary/20 bg-card/50">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex flex-wrap gap-4 text-xs font-mono text-muted-foreground">
+              <div><span className="text-primary">NAME:</span> {user.name || "N/A"}</div>
+              <div><span className="text-primary">AGE:</span> {user.age || "N/A"}</div>
+              <div><span className="text-primary">FOCUS:</span> {user.interest || "N/A"}</div>
+              <div><span className="text-primary">ROLE:</span> <span className="text-green-400 uppercase">{user.role}</span></div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {activeChannels.length > 0 && (
+        <Card className="border-blue-500/20 bg-card/50">
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="font-display text-blue-400 flex items-center gap-2 text-lg sm:text-xl">
+              <ExternalLink className="w-5 h-5" /> CHANNELS
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 sm:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {activeChannels.map((ch: any) => (
+                <a
+                  key={ch.id}
+                  href={ch.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 p-3 border border-blue-500/20 rounded bg-blue-500/5 hover:bg-blue-500/10 transition-colors"
+                  data-testid={`channel-link-${ch.id}`}
+                >
+                  {ch.type === "video" ? <Video className="w-4 h-4 text-blue-400" /> : <Phone className="w-4 h-4 text-green-400" />}
+                  <div>
+                    <div className="text-sm font-bold text-white">{ch.name}</div>
+                    <div className="text-[10px] font-mono text-muted-foreground uppercase">{ch.type} channel</div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2 border-primary/20 bg-card/50 overflow-hidden">
@@ -317,10 +408,120 @@ function StudentDashboard() {
           variant="ghost" 
           onClick={logout} 
           className="font-mono text-muted-foreground hover:text-red-400 transition-colors"
+          data-testid="button-logout"
         >
           <LogOut className="w-4 h-4 mr-2" />
           TERMINATE_SESSION
         </Button>
+      </div>
+
+      {showChat && <ChatPanel onClose={() => setShowChat(false)} />}
+    </div>
+  );
+}
+
+function ChatPanel({ onClose }: { onClose: () => void }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [message, setMessage] = useState("");
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const { data: messages = [] } = useQuery({
+    queryKey: ["chat-messages"],
+    queryFn: () => apiRequest("/api/chat"),
+    refetchInterval: 3000,
+  });
+
+  const sendMessage = useMutation({
+    mutationFn: (msg: string) => apiRequest("/api/chat", { method: "POST", body: JSON.stringify({ message: msg }) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["chat-messages"] });
+      setMessage("");
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSend = () => {
+    if (!message.trim()) return;
+    sendMessage.mutate(message.trim());
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="w-full sm:max-w-lg h-full sm:h-[600px] bg-background border border-primary/20 sm:rounded-lg flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between p-4 border-b border-primary/20 shrink-0">
+          <h3 className="font-display text-primary flex items-center gap-2">
+            <MessageSquare className="w-5 h-5" /> GROUP CHAT
+          </h3>
+          <Button variant="ghost" size="sm" onClick={onClose} data-testid="button-close-chat">
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {messages.length === 0 && (
+            <div className="text-center text-muted-foreground font-mono text-sm py-8">
+              No messages yet. Start the conversation!
+            </div>
+          )}
+          {messages.map((msg: any) => {
+            const isMe = msg.userId === user?.id;
+            const isAdmin = msg.role === "admin";
+            return (
+              <div key={msg.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`} data-testid={`chat-message-${msg.id}`}>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className={`text-[10px] font-mono ${isAdmin ? "text-yellow-400" : "text-primary"}`}>
+                    {isAdmin ? "[ADMIN]" : ""} {msg.username}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
+                <div className={`max-w-[80%] px-3 py-2 rounded-lg text-sm font-mono ${
+                  isMe ? "bg-primary/20 text-white" : isAdmin ? "bg-yellow-500/10 border border-yellow-500/20 text-white" : "bg-white/5 border border-white/10 text-white"
+                }`}>
+                  {msg.message}
+                </div>
+              </div>
+            );
+          })}
+          <div ref={messagesEndRef} />
+        </div>
+
+        <div className="p-4 border-t border-primary/20 shrink-0">
+          <div className="flex gap-2">
+            <Input
+              data-testid="input-chat-message"
+              placeholder="Type a message..."
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="bg-background/50 border-primary/20 font-mono text-sm"
+              maxLength={1000}
+            />
+            <Button
+              data-testid="button-send-message"
+              onClick={handleSend}
+              disabled={!message.trim() || sendMessage.isPending}
+              className="bg-primary text-background shrink-0"
+              size="icon"
+            >
+              <Send className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 # TheCodingAcademy.us
 
 ## Overview
-A full-stack web application for TheCodingAcademy.us - a coding academy platform with student enrollment, admin management, and a public-facing landing page.
+A full-stack web application for TheCodingAcademy.us - a coding academy platform with student enrollment, admin management, group chat, video/voice channels, and a public-facing landing page.
 
 ## Architecture
 - **Frontend**: React + Vite + TailwindCSS + shadcn/ui + wouter routing + TanStack Query
@@ -11,16 +11,21 @@ A full-stack web application for TheCodingAcademy.us - a coding academy platform
 
 ## Key Features
 - Public landing page with GSAP scroll animations (motherboard hero)
-- User registration and login system
-- Student portal with enrollment flow: Setup -> Pending -> Payment -> Active
-- Admin console with applicant management, finances, content management, and broadcast notices
-- Real-time stats derived from actual student data
+- User registration with validation (3-20 chars, alphanumeric+underscore, 6+ char passwords)
+- Student portal with enrollment flow: Setup -> Pending -> Payment (with code verification) -> Active
+- Admin console with applicant management, payment verification, finances, content management, channels, chat, and broadcast notices
+- Group chat system (real-time polling, admin + students)
+- Admin-managed video/voice channels (Zoom, Google Meet, Discord links)
+- Payment verification system (student submits confirmation code, admin verifies)
+- Student profile display on dashboard
 
 ## Data Model
-- **users**: id, username, password, role (student/admin), status (setup/pending/payment/active/rejected), name, age, interest, reason, appliedAt
+- **users**: id, username, password, role (student/admin), status (setup/pending/payment/active/rejected), name, age, interest, reason, appliedAt, paymentConfirmed, paymentCode, paymentDate
 - **scheduleItems**: id, time, event, type
 - **assignments**: id, title, dueDate, progress
 - **notices**: id, message, createdAt
+- **chatMessages**: id, userId, username, role, message, createdAt
+- **channels**: id, name, type (video/voice), url, active, createdAt
 
 ## Admin Credentials
 - Username: admin
@@ -34,4 +39,5 @@ A full-stack web application for TheCodingAcademy.us - a coding academy platform
 - `shared/schema.ts` - Drizzle schema definitions
 
 ## Recent Changes
+- 2026-02-21: Added group chat, video/voice channels, payment verification, username validation, student profile display, admin student management (drop/view details)
 - 2026-02-21: Converted from mockup to full-stack app with real database, auth, and API routes

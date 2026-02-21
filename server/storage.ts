@@ -3,10 +3,11 @@ import {
   type ScheduleItem, type InsertScheduleItem,
   type Assignment, type InsertAssignment,
   type Notice, type InsertNotice,
-  users, scheduleItems, assignments, notices 
+  type ChatMessage, type Channel,
+  users, scheduleItems, assignments, notices, chatMessages, channels 
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -17,6 +18,8 @@ export interface IStorage {
   getApplicants(): Promise<User[]>;
   getActiveStudents(): Promise<User[]>;
   getAllStudents(): Promise<User[]>;
+  updatePaymentInfo(id: string, paymentCode: string): Promise<User>;
+  confirmPayment(id: string): Promise<User>;
 
   getScheduleItems(): Promise<ScheduleItem[]>;
   createScheduleItem(item: InsertScheduleItem): Promise<ScheduleItem>;
@@ -29,6 +32,14 @@ export interface IStorage {
   getNotices(): Promise<Notice[]>;
   createNotice(item: InsertNotice): Promise<Notice>;
   deleteNotice(id: string): Promise<void>;
+
+  getChatMessages(limit?: number): Promise<ChatMessage[]>;
+  createChatMessage(msg: { userId: string; username: string; role: string; message: string }): Promise<ChatMessage>;
+
+  getChannels(): Promise<Channel[]>;
+  createChannel(channel: { name: string; type: string; url: string }): Promise<Channel>;
+  updateChannel(id: string, data: Partial<{ name: string; type: string; url: string; active: boolean }>): Promise<Channel>;
+  deleteChannel(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -61,6 +72,22 @@ export class DatabaseStorage implements IStorage {
 
   async updateUserStatus(id: string, status: string): Promise<User> {
     const [user] = await db.update(users).set({ status }).where(eq(users.id, id)).returning();
+    return user;
+  }
+
+  async updatePaymentInfo(id: string, paymentCode: string): Promise<User> {
+    const [user] = await db.update(users).set({ 
+      paymentCode,
+      paymentDate: new Date(),
+    }).where(eq(users.id, id)).returning();
+    return user;
+  }
+
+  async confirmPayment(id: string): Promise<User> {
+    const [user] = await db.update(users).set({ 
+      paymentConfirmed: true,
+      status: "active",
+    }).where(eq(users.id, id)).returning();
     return user;
   }
 
@@ -114,6 +141,34 @@ export class DatabaseStorage implements IStorage {
 
   async deleteNotice(id: string): Promise<void> {
     await db.delete(notices).where(eq(notices.id, id));
+  }
+
+  async getChatMessages(limit: number = 100): Promise<ChatMessage[]> {
+    const messages = await db.select().from(chatMessages).orderBy(desc(chatMessages.createdAt)).limit(limit);
+    return messages.reverse();
+  }
+
+  async createChatMessage(msg: { userId: string; username: string; role: string; message: string }): Promise<ChatMessage> {
+    const [created] = await db.insert(chatMessages).values(msg).returning();
+    return created;
+  }
+
+  async getChannels(): Promise<Channel[]> {
+    return db.select().from(channels).orderBy(desc(channels.createdAt));
+  }
+
+  async createChannel(channel: { name: string; type: string; url: string }): Promise<Channel> {
+    const [created] = await db.insert(channels).values(channel).returning();
+    return created;
+  }
+
+  async updateChannel(id: string, data: Partial<{ name: string; type: string; url: string; active: boolean }>): Promise<Channel> {
+    const [updated] = await db.update(channels).set(data).where(eq(channels.id, id)).returning();
+    return updated;
+  }
+
+  async deleteChannel(id: string): Promise<void> {
+    await db.delete(channels).where(eq(channels.id, id));
   }
 }
 

@@ -13,6 +13,9 @@ interface User {
   name?: string | null;
   age?: number | null;
   interest?: string | null;
+  paymentCode?: string | null;
+  paymentConfirmed?: boolean | null;
+  paymentDate?: string | null;
 }
 
 interface AuthContextType {
