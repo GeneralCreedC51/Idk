@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Lock, CreditCard, CheckCircle, Clock, User, ShieldCheck, Video, MessageSquare, FolderGit2 } from "lucide-react";
+import { Lock, CreditCard, CheckCircle, Clock, User, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useToast } from "@/hooks/use-toast";
 
@@ -23,7 +23,7 @@ async function apiRequest(url: string, options?: RequestInit) {
 }
 
 export default function Portal() {
-  const { user, isLoading, refetchUser } = useAuth();
+  const { user, isLoading, refetchUser, logout } = useAuth();
   const [, setLocation] = useLocation();
 
   if (isLoading) return null;
@@ -198,6 +198,7 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
 }
 
 function StudentDashboard() {
+  const { logout } = useAuth();
   const { data: schedule } = useQuery({
     queryKey: ["schedule"],
     queryFn: () => apiRequest("/api/schedule"),
@@ -310,6 +311,17 @@ function StudentDashboard() {
           </div>
         </CardContent>
       </Card>
+
+      <div className="flex justify-center pt-4 pb-8">
+        <Button 
+          variant="ghost" 
+          onClick={logout} 
+          className="font-mono text-muted-foreground hover:text-red-400 transition-colors"
+        >
+          <LogOut className="w-4 h-4 mr-2" />
+          TERMINATE_SESSION
+        </Button>
+      </div>
     </div>
   );
 }
