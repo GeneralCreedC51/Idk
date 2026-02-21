@@ -401,8 +401,8 @@ function StudentDashboard() {
         </div>
         <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
           {videoChannels.length > 0 ? (
-            <a href={videoChannels[0].url} target="_blank" rel="noopener noreferrer" className="inline-flex">
-              <Button className="bg-secondary text-white hover:bg-secondary/90 w-full sm:w-auto h-11" data-testid="button-join-video">
+            <a href={videoChannels[0].url} target="_blank" rel="noopener noreferrer" className="inline-flex w-full sm:w-auto">
+              <Button className="bg-secondary text-white hover:bg-secondary/90 w-full h-11" data-testid="button-join-video">
                 <Video className="mr-2 w-4 h-4"/> Join Video
               </Button>
             </a>
