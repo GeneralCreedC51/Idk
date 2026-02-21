@@ -399,35 +399,35 @@ function StudentDashboard() {
             Welcome back, {user?.name || user?.username || "Cadet"}. Status: <span className="text-primary">ACTIVE</span>
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full lg:w-auto">
           {videoChannels.length > 0 ? (
-            <a href={videoChannels[0].url} target="_blank" rel="noopener noreferrer" className="inline-flex w-full sm:w-auto">
-              <Button className="bg-secondary text-white hover:bg-secondary/90 w-full h-11" data-testid="button-join-video">
-                <Video className="mr-2 w-4 h-4"/> Join Video
+            <a href={videoChannels[0].url} target="_blank" rel="noopener noreferrer" className="inline-flex w-full sm:flex-1 md:w-auto">
+              <Button className="bg-secondary text-white hover:bg-secondary/90 w-full h-11 px-4 text-sm whitespace-nowrap" data-testid="button-join-video">
+                <Video className="mr-2 w-4 h-4 shrink-0"/> Join Video
               </Button>
             </a>
           ) : (
-            <Button className="bg-secondary/50 text-white/50 w-full sm:w-auto h-11 cursor-not-allowed" disabled data-testid="button-join-video">
-              <Video className="mr-2 w-4 h-4"/> No Video Channel
+            <Button className="bg-secondary/50 text-white/50 w-full sm:flex-1 md:w-auto h-11 cursor-not-allowed px-4 text-sm whitespace-nowrap" disabled data-testid="button-join-video">
+              <Video className="mr-2 w-4 h-4 shrink-0"/> No Video
             </Button>
           )}
           <Button
             variant="outline"
-            className="border-primary/50 text-primary hover:bg-primary/10 w-full sm:w-auto h-11"
+            className="border-primary/50 text-primary hover:bg-primary/10 w-full sm:flex-1 md:w-auto h-11 px-4 text-sm whitespace-nowrap"
             onClick={() => setShowChat(true)}
             data-testid="button-open-chat"
           >
-            <MessageSquare className="mr-2 w-4 h-4"/> Group Chat
+            <MessageSquare className="mr-2 w-4 h-4 shrink-0"/> Group Chat
           </Button>
           <Button
             variant="outline"
-            className="border-blue-400/50 text-blue-400 hover:bg-blue-400/10 w-full sm:w-auto h-11 relative"
+            className="border-blue-400/50 text-blue-400 hover:bg-blue-400/10 w-full sm:flex-1 md:w-auto h-11 relative px-4 text-sm whitespace-nowrap"
             onClick={() => setShowDm(true)}
             data-testid="button-open-dm"
           >
-            <Mail className="mr-2 w-4 h-4"/> Messages
+            <Mail className="mr-2 w-4 h-4 shrink-0"/> Messages
             {unreadCount > 0 && (
-              <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
                 {unreadCount}
               </span>
             )}
