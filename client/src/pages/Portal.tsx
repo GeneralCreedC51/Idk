@@ -25,12 +25,23 @@ async function apiRequest(url: string, options?: RequestInit) {
 export default function Portal() {
   const { user, isLoading, refetchUser, logout } = useAuth();
   const [, setLocation] = useLocation();
+  const [showDmGlobal, setShowDmGlobal] = useState(false);
+
+  const { data: unreadGlobal } = useQuery({
+    queryKey: ["dm-unread"],
+    queryFn: () => apiRequest("/api/private-messages-unread"),
+    refetchInterval: 5000,
+    enabled: !!user && user.status !== "active" && user.status !== "rejected",
+  });
+  const unreadGlobalCount = unreadGlobal?.unread || 0;
 
   if (isLoading) return null;
   if (!user) {
     setLocation("/auth");
     return null;
   }
+
+  const showFloatingDm = user.status !== "active" && user.status !== "rejected";
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -42,6 +53,21 @@ export default function Portal() {
         {user.status === "active" && <StudentDashboard />}
         {user.status === "rejected" && <RejectedStep />}
       </div>
+      {showFloatingDm && (
+        <button
+          onClick={() => setShowDmGlobal(true)}
+          className="fixed bottom-6 right-6 z-40 bg-blue-500 hover:bg-blue-600 text-white rounded-full w-14 h-14 flex items-center justify-center shadow-lg transition-colors"
+          data-testid="button-floating-dm"
+        >
+          <Mail className="w-6 h-6" />
+          {unreadGlobalCount > 0 && (
+            <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+              {unreadGlobalCount}
+            </span>
+          )}
+        </button>
+      )}
+      {showFloatingDm && showDmGlobal && <StudentDmPanel onClose={() => setShowDmGlobal(false)} />}
     </div>
   );
 }
