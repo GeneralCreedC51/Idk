@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Lock, CreditCard, CheckCircle, Clock, User, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut, Send, X, ExternalLink, Phone } from "lucide-react";
+import { Lock, CreditCard, CheckCircle, Clock, User, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut, Send, X, ExternalLink, Phone, Mail, Timer, ArrowLeft } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useToast } from "@/hooks/use-toast";
 
@@ -48,22 +48,51 @@ export default function Portal() {
 
 function SetupStep({ onComplete }: { onComplete: () => void }) {
   const { toast } = useToast();
+  const [accountFor, setAccountFor] = useState<"self" | "child">("self");
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
   const [interest, setInterest] = useState("Coding (Python/JS)");
   const [reason, setReason] = useState("");
+  const [parentName, setParentName] = useState("");
+  const [parentContact, setParentContact] = useState("");
+  const [childName, setChildName] = useState("");
+  const [childAge, setChildAge] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
-    if (!name.trim() || !age.trim()) {
-      toast({ title: "Error", description: "Please fill in your name and age", variant: "destructive" });
-      return;
+    if (accountFor === "self") {
+      if (!name.trim() || !age.trim()) {
+        toast({ title: "Error", description: "Please fill in your name and age", variant: "destructive" });
+        return;
+      }
+    } else {
+      if (!childName.trim() || !childAge.trim() || !parentName.trim() || !parentContact.trim()) {
+        toast({ title: "Error", description: "Please fill in all child and parent/guardian details", variant: "destructive" });
+        return;
+      }
     }
+
     setLoading(true);
     try {
+      const body: any = {
+        interest,
+        reason,
+        accountFor,
+      };
+      if (accountFor === "self") {
+        body.name = name;
+        body.age = parseInt(age);
+      } else {
+        body.name = childName;
+        body.age = parseInt(childAge);
+        body.childName = childName;
+        body.childAge = parseInt(childAge);
+        body.parentName = parentName;
+        body.parentContact = parentContact;
+      }
       await apiRequest("/api/profile", {
         method: "POST",
-        body: JSON.stringify({ name, age: parseInt(age), interest, reason }),
+        body: JSON.stringify(body),
       });
       onComplete();
     } catch (error: any) {
@@ -77,19 +106,70 @@ function SetupStep({ onComplete }: { onComplete: () => void }) {
     <Card className="max-w-2xl mx-auto border-primary/20 bg-card/50 backdrop-blur">
       <CardHeader>
         <CardTitle className="text-2xl font-display">INITIAL SETUP</CardTitle>
-        <CardDescription className="font-mono">Complete your student profile to request access.</CardDescription>
+        <CardDescription className="font-mono">Complete your profile to request access.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label className="font-mono text-xs uppercase text-primary">Full Name</Label>
-            <Input data-testid="input-name" placeholder="John Doe" className="bg-background/50 border-primary/20" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label className="font-mono text-xs uppercase text-primary">Age</Label>
-            <Input data-testid="input-age" type="number" placeholder="16" className="bg-background/50 border-primary/20" value={age} onChange={(e) => setAge(e.target.value)} />
+        <div className="space-y-2">
+          <Label className="font-mono text-xs uppercase text-primary">Who is this account for?</Label>
+          <div className="flex gap-3">
+            <Button
+              data-testid="button-account-self"
+              variant={accountFor === "self" ? "default" : "outline"}
+              className={accountFor === "self" ? "bg-primary text-background" : "border-primary/30"}
+              onClick={() => setAccountFor("self")}
+            >
+              <User className="w-4 h-4 mr-2" /> Myself
+            </Button>
+            <Button
+              data-testid="button-account-child"
+              variant={accountFor === "child" ? "default" : "outline"}
+              className={accountFor === "child" ? "bg-primary text-background" : "border-primary/30"}
+              onClick={() => setAccountFor("child")}
+            >
+              <User className="w-4 h-4 mr-2" /> My Child
+            </Button>
           </div>
         </div>
+
+        {accountFor === "self" ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label className="font-mono text-xs uppercase text-primary">Your Full Name</Label>
+              <Input data-testid="input-name" placeholder="John Doe" className="bg-background/50 border-primary/20" value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label className="font-mono text-xs uppercase text-primary">Your Age</Label>
+              <Input data-testid="input-age" type="number" placeholder="16" className="bg-background/50 border-primary/20" value={age} onChange={(e) => setAge(e.target.value)} />
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="p-3 border border-yellow-500/30 bg-yellow-500/5 rounded text-sm font-mono text-yellow-400">
+              You are registering on behalf of your child. We'll need both your details and your child's information.
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="font-mono text-xs uppercase text-primary">Child's Full Name</Label>
+                <Input data-testid="input-child-name" placeholder="Child's name" className="bg-background/50 border-primary/20" value={childName} onChange={(e) => setChildName(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label className="font-mono text-xs uppercase text-primary">Child's Age</Label>
+                <Input data-testid="input-child-age" type="number" placeholder="12" className="bg-background/50 border-primary/20" value={childAge} onChange={(e) => setChildAge(e.target.value)} />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="font-mono text-xs uppercase text-primary">Parent/Guardian Name</Label>
+                <Input data-testid="input-parent-name" placeholder="Parent's full name" className="bg-background/50 border-primary/20" value={parentName} onChange={(e) => setParentName(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label className="font-mono text-xs uppercase text-primary">Parent/Guardian Contact (Email or Phone)</Label>
+                <Input data-testid="input-parent-contact" placeholder="email@example.com or phone" className="bg-background/50 border-primary/20" value={parentContact} onChange={(e) => setParentContact(e.target.value)} />
+              </div>
+            </div>
+          </>
+        )}
+
         <div className="space-y-2">
           <Label className="font-mono text-xs uppercase text-primary">Primary Interest</Label>
           <select data-testid="select-interest" className="flex h-10 w-full rounded-md border border-primary/20 bg-background/50 px-3 py-2 text-sm" value={interest} onChange={(e) => setInterest(e.target.value)}>
@@ -183,12 +263,20 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
           <span className="font-display font-bold text-xl">$800.00</span>
         </div>
 
+        <div className="p-4 border border-cyan-500/30 bg-cyan-900/10 rounded">
+          <p className="font-mono text-xs text-cyan-400 mb-2 flex items-center gap-2"><Timer className="w-4 h-4" /> SUBSCRIPTION INFO:</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            Once verified, your account will be active for <span className="text-cyan-400 font-bold">7 days</span>. 
+            After the week ends, you'll need to renew payment to continue access.
+          </p>
+        </div>
+
         <div className="p-4 border border-yellow-500/30 bg-yellow-900/10 rounded">
           <p className="font-mono text-xs text-yellow-400 mb-2">PAYMENT INSTRUCTIONS:</p>
           <ol className="font-mono text-xs text-muted-foreground space-y-1 list-decimal list-inside">
             <li>Complete your payment via the method provided by the academy</li>
             <li>Enter the confirmation code / receipt number below</li>
-            <li>An admin will verify and activate your account</li>
+            <li>An admin will verify and activate your account for 7 days</li>
           </ol>
         </div>
 
@@ -222,9 +310,24 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
   );
 }
 
+function formatTimeLeft(activeUntil: string | null) {
+  if (!activeUntil) return null;
+  const until = new Date(activeUntil);
+  const now = new Date();
+  const diff = until.getTime() - now.getTime();
+  if (diff <= 0) return "EXPIRED";
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  if (days > 0) return `${days}d ${hours}h remaining`;
+  if (hours > 0) return `${hours}h ${minutes}m remaining`;
+  return `${minutes}m remaining`;
+}
+
 function StudentDashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, refetchUser } = useAuth();
   const [showChat, setShowChat] = useState(false);
+  const [showDm, setShowDm] = useState(false);
 
   const { data: schedule } = useQuery({
     queryKey: ["schedule"],
@@ -242,10 +345,22 @@ function StudentDashboard() {
     queryKey: ["channels"],
     queryFn: () => apiRequest("/api/channels"),
   });
+  const { data: unreadData } = useQuery({
+    queryKey: ["dm-unread"],
+    queryFn: () => apiRequest("/api/private-messages-unread"),
+    refetchInterval: 5000,
+  });
 
+  const unreadCount = unreadData?.unread || 0;
   const activeChannels = (channelsList || []).filter((c: any) => c.active);
   const videoChannels = activeChannels.filter((c: any) => c.type === "video");
-  const voiceChannels = activeChannels.filter((c: any) => c.type === "voice");
+  const timeLeft = user?.activeUntil ? formatTimeLeft(user.activeUntil) : null;
+
+  useEffect(() => {
+    if (timeLeft === "EXPIRED") {
+      refetchUser();
+    }
+  }, [timeLeft]);
 
   return (
     <div className="space-y-6 md:space-y-8">
@@ -278,8 +393,38 @@ function StudentDashboard() {
           >
             <MessageSquare className="mr-2 w-4 h-4"/> Group Chat
           </Button>
+          <Button
+            variant="outline"
+            className="border-blue-400/50 text-blue-400 hover:bg-blue-400/10 w-full sm:w-auto h-11 relative"
+            onClick={() => setShowDm(true)}
+            data-testid="button-open-dm"
+          >
+            <Mail className="mr-2 w-4 h-4"/> Messages
+            {unreadCount > 0 && (
+              <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                {unreadCount}
+              </span>
+            )}
+          </Button>
         </div>
       </div>
+
+      {timeLeft && (
+        <Card className="border-cyan-500/20 bg-cyan-500/5">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-center gap-3 font-mono text-sm">
+              <Timer className="w-5 h-5 text-cyan-400" />
+              <span className="text-cyan-400">WEEKLY SUBSCRIPTION:</span>
+              <span className="text-white font-bold">{timeLeft}</span>
+              {user?.activeUntil && (
+                <span className="text-muted-foreground text-xs ml-auto hidden sm:block">
+                  Expires: {new Date(user.activeUntil).toLocaleString()}
+                </span>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {user && (
         <Card className="border-primary/20 bg-card/50">
@@ -289,6 +434,12 @@ function StudentDashboard() {
               <div><span className="text-primary">AGE:</span> {user.age || "N/A"}</div>
               <div><span className="text-primary">FOCUS:</span> {user.interest || "N/A"}</div>
               <div><span className="text-primary">ROLE:</span> <span className="text-green-400 uppercase">{user.role}</span></div>
+              {user.accountFor === "child" && (
+                <>
+                  <div><span className="text-yellow-400">ACCOUNT TYPE:</span> <span className="text-yellow-300">CHILD</span></div>
+                  {user.parentName && <div><span className="text-yellow-400">PARENT:</span> {user.parentName}</div>}
+                </>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -416,6 +567,135 @@ function StudentDashboard() {
       </div>
 
       {showChat && <ChatPanel onClose={() => setShowChat(false)} />}
+      {showDm && <StudentDmPanel onClose={() => setShowDm(false)} />}
+    </div>
+  );
+}
+
+function StudentDmPanel({ onClose }: { onClose: () => void }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [message, setMessage] = useState("");
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const { data: conversations = [] } = useQuery({
+    queryKey: ["dm-conversations"],
+    queryFn: () => apiRequest("/api/conversations"),
+    refetchInterval: 5000,
+  });
+
+  const adminConvo = conversations.find((c: any) => true);
+  const adminId = adminConvo?.partnerId;
+
+  const { data: messages = [] } = useQuery({
+    queryKey: ["dm-messages-admin", adminId],
+    queryFn: () => adminId ? apiRequest(`/api/private-messages/${adminId}`) : Promise.resolve([]),
+    enabled: !!adminId,
+    refetchInterval: 3000,
+  });
+
+  const sendMessage = useMutation({
+    mutationFn: (msg: string) => {
+      if (!adminId) throw new Error("No admin conversation found");
+      return apiRequest("/api/private-messages", {
+        method: "POST",
+        body: JSON.stringify({ receiverId: adminId, message: msg }),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dm-messages-admin", adminId] });
+      queryClient.invalidateQueries({ queryKey: ["dm-unread"] });
+      setMessage("");
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSend = () => {
+    if (!message.trim()) return;
+    sendMessage.mutate(message.trim());
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  const hasMessages = messages.length > 0 || conversations.length > 0;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div className="w-full sm:max-w-lg h-full sm:h-[600px] bg-background border border-blue-400/20 sm:rounded-lg flex flex-col overflow-hidden">
+        <div className="flex items-center justify-between p-4 border-b border-blue-400/20 shrink-0">
+          <h3 className="font-display text-blue-400 flex items-center gap-2">
+            <Mail className="w-5 h-5" /> PRIVATE MESSAGES
+          </h3>
+          <Button variant="ghost" size="sm" onClick={onClose} data-testid="button-close-dm">
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {!hasMessages && (
+            <div className="text-center text-muted-foreground font-mono text-sm py-8">
+              No messages yet. An admin will reach out if needed, or you can reply once they message you.
+            </div>
+          )}
+          {messages.map((msg: any) => {
+            const isMe = msg.senderId === user?.id;
+            const isAdmin = msg.senderRole === "admin";
+            return (
+              <div key={msg.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`} data-testid={`dm-student-msg-${msg.id}`}>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className={`text-[10px] font-mono ${isAdmin ? "text-yellow-400" : "text-blue-400"}`}>
+                    {isAdmin ? "[ADMIN]" : "[YOU]"} {msg.senderUsername}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">
+                    {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
+                <div className={`max-w-[80%] px-3 py-2 rounded-lg text-sm font-mono ${
+                  isMe ? "bg-blue-500/20 text-white" : "bg-yellow-500/10 border border-yellow-500/20 text-white"
+                }`}>
+                  {msg.message}
+                </div>
+              </div>
+            );
+          })}
+          <div ref={messagesEndRef} />
+        </div>
+
+        {adminId && (
+          <div className="p-4 border-t border-blue-400/20 shrink-0">
+            <div className="flex gap-2">
+              <Input
+                data-testid="input-dm-student-message"
+                placeholder="Reply to admin..."
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                onKeyDown={handleKeyDown}
+                className="bg-background/50 border-blue-400/20 font-mono text-sm"
+                maxLength={1000}
+              />
+              <Button
+                data-testid="button-send-dm-student"
+                onClick={handleSend}
+                disabled={!message.trim() || sendMessage.isPending}
+                className="bg-blue-500 text-white shrink-0"
+                size="icon"
+              >
+                <Send className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

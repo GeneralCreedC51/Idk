@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Terminal, Users, DollarSign, Send, LogOut, Check, X, ShieldAlert, Plus, Clock, FolderGit2, Trash2, MessageSquare, Video, Phone, ExternalLink, CheckCircle, AlertCircle, Eye } from "lucide-react";
+import { Terminal, Users, DollarSign, Send, LogOut, Check, X, ShieldAlert, Plus, Clock, FolderGit2, Trash2, MessageSquare, Video, Phone, ExternalLink, CheckCircle, AlertCircle, Eye, Mail, ArrowLeft, Timer } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 
@@ -32,7 +32,8 @@ export default function AdminPage() {
     }
   }, [user, isLoading, setLocation]);
 
-  const [activeTab, setActiveTab] = useState<"users" | "finance" | "content" | "channels" | "chat" | "comms">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "finance" | "content" | "channels" | "chat" | "comms" | "dm">("users");
+  const [dmTargetUser, setDmTargetUser] = useState<any>(null);
 
   const { data: applicants = [] } = useQuery({
     queryKey: ["admin-applicants"],
@@ -67,7 +68,7 @@ export default function AdminPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-applicants"] });
       queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
-      toast({ title: "Payment Confirmed", description: "Student is now active" });
+      toast({ title: "Payment Confirmed", description: "Student is now active for 7 days" });
     },
     onError: (err: any) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -80,6 +81,11 @@ export default function AdminPage() {
 
   const handleDropStudent = (id: string) => {
     statusMutation.mutate({ id, status: "rejected" });
+  };
+
+  const openDm = (targetUser: any) => {
+    setDmTargetUser(targetUser);
+    setActiveTab("dm");
   };
 
   if (isLoading || !user) return null;
@@ -113,7 +119,7 @@ export default function AdminPage() {
               key={key}
               variant="ghost"
               className={`justify-start hover:bg-green-500/10 hover:text-green-400 shrink-0 ${activeTab === key ? 'bg-green-500/20 text-green-400' : 'text-green-500/70'}`}
-              onClick={() => setActiveTab(key)}
+              onClick={() => { setActiveTab(key); setDmTargetUser(null); }}
             >
               <Icon className="w-4 h-4 mr-2" /> {label}
             </Button>
@@ -123,19 +129,31 @@ export default function AdminPage() {
         <main className="flex-1 overflow-auto bg-green-950/5 p-4 relative min-h-0">
           <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] z-10 bg-[length:100%_2px,3px_100%] opacity-20"></div>
 
-          {activeTab === "users" && <ApplicantsTab applicants={applicants} onAction={handleAction} onDrop={handleDropStudent} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} />}
+          {activeTab === "users" && <ApplicantsTab applicants={applicants} onAction={handleAction} onDrop={handleDropStudent} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} onDm={openDm} />}
           {activeTab === "finance" && <FinanceTab stats={stats} applicants={applicants} onConfirmPayment={(id) => confirmPaymentMutation.mutate(id)} />}
           {activeTab === "content" && <ContentTab />}
           {activeTab === "channels" && <ChannelsTab />}
           {activeTab === "chat" && <AdminChatTab />}
           {activeTab === "comms" && <CommsTab />}
+          {activeTab === "dm" && dmTargetUser && <PrivateChatTab targetUser={dmTargetUser} onBack={() => setActiveTab("users")} />}
         </main>
       </div>
     </div>
   );
 }
 
-function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment }: { applicants: any[]; onAction: (id: string, action: "accept" | "deny") => void; onDrop: (id: string) => void; onConfirmPayment: (id: string) => void }) {
+function formatTimeLeft(activeUntil: string | null) {
+  if (!activeUntil) return null;
+  const until = new Date(activeUntil);
+  const now = new Date();
+  const diff = until.getTime() - now.getTime();
+  if (diff <= 0) return "EXPIRED";
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  return `${days}d ${hours}h left`;
+}
+
+function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment, onDm }: { applicants: any[]; onAction: (id: string, action: "accept" | "deny") => void; onDrop: (id: string) => void; onConfirmPayment: (id: string) => void; onDm: (user: any) => void }) {
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const pending = applicants.filter((u: any) => u.status === "pending");
   const paymentWaiting = applicants.filter((u: any) => u.status === "payment");
@@ -155,14 +173,35 @@ function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment }: { app
             </div>
             <div className="space-y-2 text-sm">
               <div><span className="text-green-500/70">USERNAME:</span> {selectedUser.username}</div>
-              <div><span className="text-green-500/70">NAME:</span> {selectedUser.name || "N/A"}</div>
-              <div><span className="text-green-500/70">AGE:</span> {selectedUser.age || "N/A"}</div>
+              <div><span className="text-green-500/70">ACCOUNT FOR:</span> <span className="text-yellow-400">{selectedUser.accountFor === "child" ? "CHILD (Parent Account)" : "SELF"}</span></div>
+              {selectedUser.accountFor === "child" && (
+                <>
+                  <div><span className="text-green-500/70">CHILD NAME:</span> {selectedUser.childName || selectedUser.name || "N/A"}</div>
+                  <div><span className="text-green-500/70">CHILD AGE:</span> {selectedUser.childAge || selectedUser.age || "N/A"}</div>
+                  <div><span className="text-green-500/70">PARENT NAME:</span> {selectedUser.parentName || "N/A"}</div>
+                  <div><span className="text-green-500/70">PARENT CONTACT:</span> {selectedUser.parentContact || "N/A"}</div>
+                </>
+              )}
+              {selectedUser.accountFor !== "child" && (
+                <>
+                  <div><span className="text-green-500/70">NAME:</span> {selectedUser.name || "N/A"}</div>
+                  <div><span className="text-green-500/70">AGE:</span> {selectedUser.age || "N/A"}</div>
+                </>
+              )}
               <div><span className="text-green-500/70">INTEREST:</span> {selectedUser.interest || "N/A"}</div>
               <div><span className="text-green-500/70">REASON:</span> {selectedUser.reason || "N/A"}</div>
               <div><span className="text-green-500/70">STATUS:</span> <span className={selectedUser.status === "active" ? "text-green-400" : selectedUser.status === "rejected" ? "text-red-400" : "text-yellow-400"}>{selectedUser.status?.toUpperCase()}</span></div>
               <div><span className="text-green-500/70">APPLIED:</span> {selectedUser.appliedAt ? new Date(selectedUser.appliedAt).toLocaleDateString() : "N/A"}</div>
               <div><span className="text-green-500/70">PAYMENT CODE:</span> {selectedUser.paymentCode || "N/A"}</div>
               <div><span className="text-green-500/70">PAYMENT CONFIRMED:</span> {selectedUser.paymentConfirmed ? <span className="text-green-400">YES</span> : <span className="text-red-400">NO</span>}</div>
+              {selectedUser.activeUntil && (
+                <div><span className="text-green-500/70">ACTIVE UNTIL:</span> <span className="text-cyan-400">{new Date(selectedUser.activeUntil).toLocaleString()} ({formatTimeLeft(selectedUser.activeUntil)})</span></div>
+              )}
+            </div>
+            <div className="flex gap-2 pt-2 border-t border-green-500/30">
+              <Button size="sm" className="bg-blue-600 hover:bg-blue-500 text-white font-bold flex-1" onClick={() => { setSelectedUser(null); onDm(selectedUser); }}>
+                <Mail className="w-4 h-4 mr-1" /> PRIVATE MSG
+              </Button>
             </div>
           </div>
         </div>
@@ -178,16 +217,21 @@ function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment }: { app
             <div className="flex-1">
               <div className="font-bold text-base md:text-lg">
                 {user.name || user.username}
+                {user.accountFor === "child" && <span className="text-xs text-yellow-400 ml-2">[CHILD ACCT]</span>}
                 <span className="text-xs opacity-50 ml-2">[{user.appliedAt ? new Date(user.appliedAt).toLocaleDateString() : "N/A"}]</span>
               </div>
               <div className="text-xs md:text-sm opacity-70">
                 Focus: {user.interest || "N/A"} | Age: {user.age || "N/A"}
+                {user.accountFor === "child" && user.parentName && <> | Parent: {user.parentName}</>}
                 {user.reason && <> | Reason: {user.reason}</>}
               </div>
             </div>
             <div className="flex gap-2 w-full md:w-auto">
               <Button size="sm" variant="ghost" className="text-green-500/50 hover:text-green-400" onClick={() => setSelectedUser(user)}>
                 <Eye className="w-4 h-4" />
+              </Button>
+              <Button size="sm" variant="ghost" className="text-blue-400/70 hover:text-blue-400" onClick={() => onDm(user)} data-testid={`button-dm-${user.id}`}>
+                <Mail className="w-4 h-4" />
               </Button>
               <Button size="sm" className="bg-green-600 hover:bg-green-500 text-black font-bold flex-1 md:flex-auto" onClick={() => onAction(user.id, "accept")}>
                 <Check className="w-4 h-4 mr-1" /> ACCEPT
@@ -220,6 +264,9 @@ function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment }: { app
                   <Button size="sm" variant="ghost" className="text-green-500/50 hover:text-green-400" onClick={() => setSelectedUser(user)}>
                     <Eye className="w-4 h-4" />
                   </Button>
+                  <Button size="sm" variant="ghost" className="text-blue-400/70 hover:text-blue-400" onClick={() => onDm(user)}>
+                    <Mail className="w-4 h-4" />
+                  </Button>
                   {user.paymentCode && (
                     <Button size="sm" className="bg-green-600 hover:bg-green-500 text-black font-bold flex-1 md:flex-auto" onClick={() => onConfirmPayment(user.id)}>
                       <CheckCircle className="w-4 h-4 mr-1" /> VERIFY PAYMENT
@@ -245,10 +292,19 @@ function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment }: { app
                   <span className="font-bold">{user.name || user.username}</span>
                   <span className="text-xs opacity-50 ml-2">{user.interest || ""}</span>
                   {user.paymentConfirmed && <span className="text-xs text-green-400 ml-2">[PAID]</span>}
+                  {user.activeUntil && (
+                    <span className="text-xs text-cyan-400 ml-2 inline-flex items-center gap-1">
+                      <Timer className="w-3 h-3" /> {formatTimeLeft(user.activeUntil)}
+                    </span>
+                  )}
+                  {user.accountFor === "child" && <span className="text-xs text-yellow-400 ml-2">[CHILD]</span>}
                 </div>
                 <div className="flex gap-2">
                   <Button size="sm" variant="ghost" className="text-green-500/50 hover:text-green-400" onClick={() => setSelectedUser(user)}>
                     <Eye className="w-4 h-4" />
+                  </Button>
+                  <Button size="sm" variant="ghost" className="text-blue-400/70 hover:text-blue-400" onClick={() => onDm(user)} data-testid={`button-dm-active-${user.id}`}>
+                    <Mail className="w-4 h-4" />
                   </Button>
                   <Button size="sm" variant="outline" className="border-red-500/50 text-red-500 hover:bg-red-950/50 text-xs" onClick={() => onDrop(user.id)}>
                     DROP
@@ -270,14 +326,126 @@ function ApplicantsTab({ applicants, onAction, onDrop, onConfirmPayment }: { app
                   <span className="font-bold">{user.name || user.username}</span>
                   <span className="text-xs opacity-50 ml-2">{user.interest || ""}</span>
                 </div>
-                <span className={`text-xs px-3 py-1 border ${user.status === "rejected" ? "border-red-500/50 text-red-400" : "border-yellow-500/50 text-yellow-400"}`}>
-                  {user.status.toUpperCase()}
-                </span>
+                <div className="flex gap-2 items-center">
+                  <Button size="sm" variant="ghost" className="text-blue-400/70 hover:text-blue-400" onClick={() => onDm(user)}>
+                    <Mail className="w-4 h-4" />
+                  </Button>
+                  <span className={`text-xs px-3 py-1 border ${user.status === "rejected" ? "border-red-500/50 text-red-400" : "border-yellow-500/50 text-yellow-400"}`}>
+                    {user.status.toUpperCase()}
+                  </span>
+                </div>
               </div>
             ))}
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () => void }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [message, setMessage] = useState("");
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const { data: messages = [] } = useQuery({
+    queryKey: ["private-messages", targetUser.id],
+    queryFn: () => apiRequest(`/api/private-messages/${targetUser.id}`),
+    refetchInterval: 3000,
+  });
+
+  const sendMessage = useMutation({
+    mutationFn: (msg: string) => apiRequest("/api/private-messages", {
+      method: "POST",
+      body: JSON.stringify({ receiverId: targetUser.id, message: msg }),
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["private-messages", targetUser.id] });
+      setMessage("");
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSend = () => {
+    if (!message.trim()) return;
+    sendMessage.mutate(message.trim());
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  return (
+    <div className="flex flex-col h-full">
+      <div className="flex items-center gap-3 border-b border-green-500/30 pb-3 mb-4">
+        <Button variant="ghost" size="sm" onClick={onBack} className="text-green-500">
+          <ArrowLeft className="w-4 h-4" />
+        </Button>
+        <Mail className="w-4 h-4 text-blue-400" />
+        <div>
+          <span className="text-blue-400 font-bold">PRIVATE_MSG: {targetUser.name || targetUser.username}</span>
+          {targetUser.accountFor === "child" && <span className="text-xs text-yellow-400 ml-2">[CHILD ACCT]</span>}
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto space-y-3 min-h-0 mb-4" style={{ maxHeight: "calc(100vh - 280px)" }}>
+        {messages.length === 0 && (
+          <div className="text-green-500/30 text-center py-8">
+            NO MESSAGES YET<br />
+            <span className="text-xs">Start a private conversation with {targetUser.name || targetUser.username}</span>
+          </div>
+        )}
+        {messages.map((msg: any) => {
+          const isMe = msg.senderId === user?.id;
+          return (
+            <div key={msg.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`} data-testid={`dm-msg-${msg.id}`}>
+              <div className="flex items-center gap-2 mb-1">
+                <span className={`text-[10px] font-bold ${isMe ? "text-yellow-400" : "text-green-400"}`}>
+                  {isMe ? "[ADMIN]" : "[STUDENT]"} {msg.senderUsername}
+                </span>
+                <span className="text-[10px] text-green-500/30">
+                  {new Date(msg.createdAt).toLocaleString()}
+                </span>
+              </div>
+              <div className={`max-w-[80%] px-3 py-2 rounded text-sm ${
+                isMe ? "bg-yellow-500/10 border border-yellow-500/20" : "bg-green-500/10 border border-green-500/20"
+              }`}>
+                {msg.message}
+              </div>
+            </div>
+          );
+        })}
+        <div ref={messagesEndRef} />
+      </div>
+
+      <div className="flex gap-2 border-t border-green-500/30 pt-4 shrink-0">
+        <Input
+          data-testid="input-dm-message"
+          placeholder={`Message ${targetUser.name || targetUser.username}...`}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={handleKeyDown}
+          className="bg-black border-green-500/30 text-green-500 placeholder:text-green-500/30 flex-1"
+          maxLength={1000}
+        />
+        <Button
+          data-testid="button-send-dm"
+          className="bg-blue-600 hover:bg-blue-500 text-white font-bold"
+          onClick={handleSend}
+          disabled={!message.trim() || sendMessage.isPending}
+        >
+          <Send className="w-4 h-4 mr-1" /> SEND
+        </Button>
+      </div>
     </div>
   );
 }
@@ -353,6 +521,11 @@ function FinanceTab({ stats, applicants, onConfirmPayment }: { stats: any; appli
                   <span className="font-bold">{u.name || u.username}</span>
                   <span className="text-xs text-green-400 ml-2">[VERIFIED]</span>
                   <span className="text-xs opacity-50 ml-2">Code: {u.paymentCode}</span>
+                  {u.activeUntil && (
+                    <span className="text-xs text-cyan-400 ml-2">
+                      <Timer className="w-3 h-3 inline mr-1" />{formatTimeLeft(u.activeUntil)}
+                    </span>
+                  )}
                 </div>
                 <span className="text-green-400 text-sm font-bold">$800</span>
               </div>
@@ -498,32 +671,13 @@ function ChannelsTab() {
       <div className="p-4 border border-green-500/20 bg-black/40 space-y-3">
         <div className="text-xs text-green-500/70 mb-2">CREATE NEW CHANNEL</div>
         <div className="flex flex-col md:flex-row gap-2">
-          <Input
-            placeholder="Channel name"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            className="bg-black border-green-500/30 text-green-500 placeholder:text-green-500/30 flex-1"
-          />
-          <select
-            value={type}
-            onChange={e => setType(e.target.value as "video" | "voice")}
-            className="bg-black border border-green-500/30 text-green-500 px-3 py-2 text-sm rounded"
-          >
+          <Input placeholder="Channel name" value={name} onChange={e => setName(e.target.value)} className="bg-black border-green-500/30 text-green-500 placeholder:text-green-500/30 flex-1" />
+          <select value={type} onChange={e => setType(e.target.value as "video" | "voice")} className="bg-black border border-green-500/30 text-green-500 px-3 py-2 text-sm rounded">
             <option value="video">Video</option>
             <option value="voice">Voice</option>
           </select>
-          <Input
-            placeholder="URL (e.g. https://zoom.us/j/...)"
-            value={url}
-            onChange={e => setUrl(e.target.value)}
-            className="bg-black border-green-500/30 text-green-500 placeholder:text-green-500/30 flex-1"
-          />
-          <Button
-            size="sm"
-            className="bg-green-600 hover:bg-green-500 text-black font-bold"
-            onClick={() => addChannel.mutate()}
-            disabled={!name.trim() || !url.trim()}
-          >
+          <Input placeholder="URL (e.g. https://zoom.us/j/...)" value={url} onChange={e => setUrl(e.target.value)} className="bg-black border-green-500/30 text-green-500 placeholder:text-green-500/30 flex-1" />
+          <Button size="sm" className="bg-green-600 hover:bg-green-500 text-black font-bold" onClick={() => addChannel.mutate()} disabled={!name.trim() || !url.trim()}>
             <Plus className="w-4 h-4 mr-1" /> ADD
           </Button>
         </div>
@@ -543,12 +697,7 @@ function ChannelsTab() {
               <span className={`text-xs px-2 py-1 border ${ch.active ? "border-green-500/50 text-green-400" : "border-red-500/50 text-red-400"}`}>
                 {ch.active ? "ACTIVE" : "DISABLED"}
               </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className={ch.active ? "text-yellow-500 hover:text-yellow-400" : "text-green-500 hover:text-green-400"}
-                onClick={() => toggleChannel.mutate({ id: ch.id, active: !ch.active })}
-              >
+              <Button variant="ghost" size="sm" className={ch.active ? "text-yellow-500 hover:text-yellow-400" : "text-green-500 hover:text-green-400"} onClick={() => toggleChannel.mutate({ id: ch.id, active: !ch.active })}>
                 {ch.active ? "DISABLE" : "ENABLE"}
               </Button>
               <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-400" onClick={() => deleteChannel.mutate(ch.id)}>

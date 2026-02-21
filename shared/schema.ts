@@ -17,6 +17,12 @@ export const users = pgTable("users", {
   paymentConfirmed: boolean("payment_confirmed").default(false),
   paymentCode: text("payment_code"),
   paymentDate: timestamp("payment_date"),
+  activeUntil: timestamp("active_until"),
+  accountFor: text("account_for").default("self"),
+  parentName: text("parent_name"),
+  parentContact: text("parent_contact"),
+  childName: text("child_name"),
+  childAge: integer("child_age"),
 });
 
 export const scheduleItems = pgTable("schedule_items", {
@@ -57,6 +63,17 @@ export const channels = pgTable("channels", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const privateMessages = pgTable("private_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  senderId: varchar("sender_id").notNull(),
+  receiverId: varchar("receiver_id").notNull(),
+  senderUsername: text("sender_username").notNull(),
+  senderRole: text("sender_role").notNull(),
+  message: text("message").notNull(),
+  read: boolean("read").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const usernameSchema = z.string()
   .min(3, "Username must be at least 3 characters")
   .max(20, "Username must be at most 20 characters")
@@ -79,6 +96,11 @@ export const profileSchema = z.object({
   age: z.number().min(5).max(100),
   interest: z.string().min(1),
   reason: z.string().optional(),
+  accountFor: z.enum(["self", "child"]),
+  parentName: z.string().optional(),
+  parentContact: z.string().optional(),
+  childName: z.string().optional(),
+  childAge: z.number().min(3).max(18).optional(),
 });
 
 export const insertScheduleSchema = createInsertSchema(scheduleItems).pick({
@@ -107,6 +129,11 @@ export const insertChannelSchema = z.object({
   url: z.string().url("Must be a valid URL"),
 });
 
+export const insertPrivateMessageSchema = z.object({
+  receiverId: z.string().min(1),
+  message: z.string().min(1).max(1000),
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type ScheduleItem = typeof scheduleItems.$inferSelect;
@@ -117,3 +144,4 @@ export type Notice = typeof notices.$inferSelect;
 export type InsertNotice = z.infer<typeof insertNoticeSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type Channel = typeof channels.$inferSelect;
+export type PrivateMessage = typeof privateMessages.$inferSelect;

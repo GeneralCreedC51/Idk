@@ -4,7 +4,7 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { storage } from "./storage";
 import { pool } from "./db";
-import { insertUserSchema, profileSchema, insertScheduleSchema, insertAssignmentSchema, insertNoticeSchema, insertChatMessageSchema, insertChannelSchema } from "@shared/schema";
+import { insertUserSchema, profileSchema, insertScheduleSchema, insertAssignmentSchema, insertNoticeSchema, insertChatMessageSchema, insertChannelSchema, insertPrivateMessageSchema } from "@shared/schema";
 import { scryptSync, randomBytes, timingSafeEqual } from "crypto";
 
 const PgStore = connectPgSimple(session);
@@ -26,6 +26,18 @@ declare module "express-session" {
   interface SessionData {
     userId: string;
   }
+}
+
+async function checkAndExpireUser(userId: string): Promise<boolean> {
+  const user = await storage.getUser(userId);
+  if (!user) return false;
+  if (user.status === "active" && user.activeUntil) {
+    if (new Date() > new Date(user.activeUntil)) {
+      await storage.expireUser(userId);
+      return true;
+    }
+  }
+  return false;
 }
 
 export async function registerRoutes(
@@ -65,8 +77,14 @@ export async function registerRoutes(
     if (!req.session.userId) {
       return res.status(401).json({ message: "Not authenticated" });
     }
-    storage.getUser(req.session.userId).then(user => {
-      if (!user || (user.role !== "admin" && user.status !== "active")) {
+    storage.getUser(req.session.userId).then(async user => {
+      if (!user) return res.status(401).json({ message: "User not found" });
+      if (user.role === "admin") return next();
+      if (user.status === "active" && user.activeUntil && new Date() > new Date(user.activeUntil)) {
+        await storage.expireUser(user.id);
+        return res.status(403).json({ message: "Your weekly subscription has expired. Please renew payment." });
+      }
+      if (user.status !== "active") {
         return res.status(403).json({ message: "Account not active" });
       }
       next();
@@ -107,8 +125,11 @@ export async function registerRoutes(
       if (!user || !verifyPassword(password, user.password)) {
         return res.status(401).json({ message: "Invalid username or password" });
       }
+      await checkAndExpireUser(user.id);
       req.session.userId = user.id;
-      const { password: _, ...safeUser } = user;
+      const freshUser = await storage.getUser(user.id);
+      if (!freshUser) return res.status(500).json({ message: "Login failed" });
+      const { password: _, ...safeUser } = freshUser;
       res.json(safeUser);
     } catch (error) {
       res.status(500).json({ message: "Login failed" });
@@ -126,6 +147,7 @@ export async function registerRoutes(
     if (!req.session.userId) {
       return res.status(401).json({ message: "Not authenticated" });
     }
+    await checkAndExpireUser(req.session.userId);
     const user = await storage.getUser(req.session.userId);
     if (!user) {
       return res.status(401).json({ message: "User not found" });
@@ -139,7 +161,13 @@ export async function registerRoutes(
     try {
       const parsed = profileSchema.safeParse(req.body);
       if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid profile data" });
+        const firstError = parsed.error.errors[0];
+        return res.status(400).json({ message: firstError?.message || "Invalid profile data" });
+      }
+      if (parsed.data.accountFor === "child") {
+        if (!parsed.data.childName || !parsed.data.childAge || !parsed.data.parentName || !parsed.data.parentContact) {
+          return res.status(400).json({ message: "Child name, age, parent name, and parent contact are required for child accounts" });
+        }
       }
       const user = await storage.updateUserProfile(req.session.userId!, parsed.data);
       const { password, ...safeUser } = user;
@@ -171,7 +199,7 @@ export async function registerRoutes(
     }
   });
 
-  // Admin: Confirm payment for a student
+  // Admin: Confirm payment for a student (sets 7-day timer)
   app.post("/api/admin/applicants/:id/confirm-payment", requireAdmin, async (req: Request, res: Response) => {
     try {
       const student = await storage.getUser(req.params.id as string);
@@ -343,6 +371,69 @@ export async function registerRoutes(
   app.delete("/api/channels/:id", requireAdmin, async (req: Request, res: Response) => {
     await storage.deleteChannel(req.params.id as string);
     res.json({ message: "Deleted" });
+  });
+
+  // Private messages
+  app.get("/api/private-messages/:partnerId", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const partnerId = req.params.partnerId as string;
+      const currentUser = await storage.getUser(req.session.userId!);
+      if (!currentUser) return res.status(401).json({ message: "User not found" });
+      const partner = await storage.getUser(partnerId);
+      if (!partner) return res.status(404).json({ message: "User not found" });
+      if (currentUser.role !== "admin" && partner.role !== "admin") {
+        return res.status(403).json({ message: "Private messages are only between admin and students" });
+      }
+      const messages = await storage.getPrivateMessages(req.session.userId!, partnerId);
+      await storage.markMessagesRead(req.session.userId!, partnerId);
+      res.json(messages);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  app.post("/api/private-messages", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const parsed = insertPrivateMessageSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid message data" });
+      }
+      const sender = await storage.getUser(req.session.userId!);
+      if (!sender) return res.status(401).json({ message: "User not found" });
+      const receiver = await storage.getUser(parsed.data.receiverId);
+      if (!receiver) return res.status(404).json({ message: "Recipient not found" });
+      if (sender.role !== "admin" && receiver.role !== "admin") {
+        return res.status(403).json({ message: "Private messages are only between admin and students" });
+      }
+      const msg = await storage.createPrivateMessage({
+        senderId: sender.id,
+        receiverId: parsed.data.receiverId,
+        senderUsername: sender.name || sender.username,
+        senderRole: sender.role,
+        message: parsed.data.message,
+      });
+      res.status(201).json(msg);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  app.get("/api/private-messages-unread", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const count = await storage.getUnreadCount(req.session.userId!);
+      res.json({ unread: count });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get unread count" });
+    }
+  });
+
+  app.get("/api/conversations", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const convos = await storage.getConversationList(req.session.userId!);
+      res.json(convos);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get conversations" });
+    }
   });
 
   return httpServer;

@@ -3,23 +3,24 @@ import {
   type ScheduleItem, type InsertScheduleItem,
   type Assignment, type InsertAssignment,
   type Notice, type InsertNotice,
-  type ChatMessage, type Channel,
-  users, scheduleItems, assignments, notices, chatMessages, channels 
+  type ChatMessage, type Channel, type PrivateMessage,
+  users, scheduleItems, assignments, notices, chatMessages, channels, privateMessages 
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, or } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  updateUserProfile(id: string, data: { name: string; age: number; interest: string; reason?: string }): Promise<User>;
+  updateUserProfile(id: string, data: { name: string; age: number; interest: string; reason?: string; accountFor: string; parentName?: string; parentContact?: string; childName?: string; childAge?: number }): Promise<User>;
   updateUserStatus(id: string, status: string): Promise<User>;
   getApplicants(): Promise<User[]>;
   getActiveStudents(): Promise<User[]>;
   getAllStudents(): Promise<User[]>;
   updatePaymentInfo(id: string, paymentCode: string): Promise<User>;
   confirmPayment(id: string): Promise<User>;
+  expireUser(id: string): Promise<User>;
 
   getScheduleItems(): Promise<ScheduleItem[]>;
   createScheduleItem(item: InsertScheduleItem): Promise<ScheduleItem>;
@@ -40,6 +41,12 @@ export interface IStorage {
   createChannel(channel: { name: string; type: string; url: string }): Promise<Channel>;
   updateChannel(id: string, data: Partial<{ name: string; type: string; url: string; active: boolean }>): Promise<Channel>;
   deleteChannel(id: string): Promise<void>;
+
+  getPrivateMessages(userId1: string, userId2: string): Promise<PrivateMessage[]>;
+  createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string }): Promise<PrivateMessage>;
+  markMessagesRead(receiverId: string, senderId: string): Promise<void>;
+  getUnreadCount(userId: string): Promise<number>;
+  getConversationList(userId: string): Promise<{ partnerId: string; partnerUsername: string; lastMessage: string; lastAt: Date | null; unread: number }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -58,15 +65,28 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updateUserProfile(id: string, data: { name: string; age: number; interest: string; reason?: string }): Promise<User> {
-    const [user] = await db.update(users).set({
-      name: data.name,
-      age: data.age,
+  async updateUserProfile(id: string, data: { name: string; age: number; interest: string; reason?: string; accountFor: string; parentName?: string; parentContact?: string; childName?: string; childAge?: number }): Promise<User> {
+    const updateData: any = {
       interest: data.interest,
       reason: data.reason,
       status: "pending",
       appliedAt: new Date(),
-    }).where(eq(users.id, id)).returning();
+      accountFor: data.accountFor,
+    };
+
+    if (data.accountFor === "child") {
+      updateData.childName = data.childName || data.name;
+      updateData.childAge = data.childAge || data.age;
+      updateData.parentName = data.parentName;
+      updateData.parentContact = data.parentContact;
+      updateData.name = data.childName || data.name;
+      updateData.age = data.childAge || data.age;
+    } else {
+      updateData.name = data.name;
+      updateData.age = data.age;
+    }
+
+    const [user] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
     return user;
   }
 
@@ -84,9 +104,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async confirmPayment(id: string): Promise<User> {
+    const activeUntil = new Date();
+    activeUntil.setDate(activeUntil.getDate() + 7);
     const [user] = await db.update(users).set({ 
       paymentConfirmed: true,
       status: "active",
+      activeUntil,
+    }).where(eq(users.id, id)).returning();
+    return user;
+  }
+
+  async expireUser(id: string): Promise<User> {
+    const [user] = await db.update(users).set({
+      status: "payment",
+      paymentConfirmed: false,
+      paymentCode: null,
+      activeUntil: null,
     }).where(eq(users.id, id)).returning();
     return user;
   }
@@ -169,6 +202,63 @@ export class DatabaseStorage implements IStorage {
 
   async deleteChannel(id: string): Promise<void> {
     await db.delete(channels).where(eq(channels.id, id));
+  }
+
+  async getPrivateMessages(userId1: string, userId2: string): Promise<PrivateMessage[]> {
+    const msgs = await db.select().from(privateMessages).where(
+      or(
+        and(eq(privateMessages.senderId, userId1), eq(privateMessages.receiverId, userId2)),
+        and(eq(privateMessages.senderId, userId2), eq(privateMessages.receiverId, userId1))
+      )
+    ).orderBy(privateMessages.createdAt);
+    return msgs;
+  }
+
+  async createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string }): Promise<PrivateMessage> {
+    const [created] = await db.insert(privateMessages).values(msg).returning();
+    return created;
+  }
+
+  async markMessagesRead(receiverId: string, senderId: string): Promise<void> {
+    await db.update(privateMessages).set({ read: true }).where(
+      and(eq(privateMessages.receiverId, receiverId), eq(privateMessages.senderId, senderId), eq(privateMessages.read, false))
+    );
+  }
+
+  async getUnreadCount(userId: string): Promise<number> {
+    const unread = await db.select().from(privateMessages).where(
+      and(eq(privateMessages.receiverId, userId), eq(privateMessages.read, false))
+    );
+    return unread.length;
+  }
+
+  async getConversationList(userId: string): Promise<{ partnerId: string; partnerUsername: string; lastMessage: string; lastAt: Date | null; unread: number }[]> {
+    const allMsgs = await db.select().from(privateMessages).where(
+      or(eq(privateMessages.senderId, userId), eq(privateMessages.receiverId, userId))
+    ).orderBy(desc(privateMessages.createdAt));
+
+    const convMap = new Map<string, { partnerId: string; partnerUsername: string; lastMessage: string; lastAt: Date | null; unread: number }>();
+
+    for (const msg of allMsgs) {
+      const partnerId = msg.senderId === userId ? msg.receiverId : msg.senderId;
+      const partnerUsername = msg.senderId === userId ? "Unknown" : msg.senderUsername;
+      
+      if (!convMap.has(partnerId)) {
+        convMap.set(partnerId, {
+          partnerId,
+          partnerUsername,
+          lastMessage: msg.message,
+          lastAt: msg.createdAt,
+          unread: 0,
+        });
+      }
+      if (msg.receiverId === userId && !msg.read) {
+        const conv = convMap.get(partnerId)!;
+        conv.unread++;
+      }
+    }
+
+    return Array.from(convMap.values());
   }
 }
 

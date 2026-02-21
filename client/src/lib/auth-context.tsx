@@ -16,6 +16,12 @@ interface User {
   paymentCode?: string | null;
   paymentConfirmed?: boolean | null;
   paymentDate?: string | null;
+  activeUntil?: string | null;
+  accountFor?: string | null;
+  parentName?: string | null;
+  parentContact?: string | null;
+  childName?: string | null;
+  childAge?: number | null;
 }
 
 interface AuthContextType {
