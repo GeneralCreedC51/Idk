@@ -30,12 +30,12 @@ export default function Navbar() {
             {user ? (
               <>
                 <Link href={user.role === 'admin' ? '/admin' : '/portal'}>
-                  <Button variant="outline" className="border-primary/50 text-primary hover:bg-primary/10 font-mono">
-                    <Terminal className="w-4 h-4 mr-2" />
+                  <Button variant="outline" className="border-primary/50 text-primary hover:bg-primary/10 font-mono text-xs md:text-sm px-2 md:px-4">
+                    <Terminal className="w-3.5 h-3.5 md:w-4 md:h-4 mr-1 md:mr-2" />
                     DASHBOARD
                   </Button>
                 </Link>
-                <Button variant="ghost" onClick={logout} className="text-muted-foreground hover:text-white font-mono">
+                <Button variant="ghost" onClick={logout} className="text-muted-foreground hover:text-white font-mono text-xs md:text-sm px-2 md:px-4">
                   LOGOUT
                 </Button>
               </>
