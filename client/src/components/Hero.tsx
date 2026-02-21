@@ -157,66 +157,66 @@ export default function Hero() {
       <div ref={textsRef} className="absolute inset-0 z-10 pointer-events-none">
         {/* CPU Text */}
         <div className="hero-text-overlay text-cpu absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center pointer-events-auto">
-          <div className="flex flex-col items-center gap-4 p-6 bg-black/80 backdrop-blur-md border border-primary/50 rounded-xl">
-            <Cpu className="w-16 h-16 text-primary animate-pulse" />
-            <h2 className="text-4xl md:text-6xl font-display font-bold text-white text-glow">
+          <div className="flex flex-col items-center gap-2 md:gap-4 p-4 md:p-6 bg-black/80 backdrop-blur-md border border-primary/50 rounded-xl max-w-[90vw]">
+            <Cpu className="w-10 h-10 md:w-16 md:h-16 text-primary animate-pulse" />
+            <h2 className="text-2xl md:text-6xl font-display font-bold text-white text-glow">
               CORE PROCESSING
             </h2>
-            <p className="text-xl md:text-2xl font-mono text-primary">
+            <p className="text-sm md:text-2xl font-mono text-primary">
               Python // JavaScript // Scratch
             </p>
-            <p className="text-xs text-muted-foreground mt-2 animate-bounce">(Click to Continue)</p>
+            <p className="text-[10px] md:text-xs text-muted-foreground mt-1 md:mt-2 animate-bounce">(Click to Continue)</p>
           </div>
         </div>
 
         {/* RAM Text */}
         <div className="hero-text-overlay text-ram absolute top-1/3 right-1/4 text-center pointer-events-auto">
-          <div className="flex flex-col items-center gap-4 p-6 bg-black/80 backdrop-blur-md border border-secondary/50 rounded-xl">
-            <MemoryStick className="w-16 h-16 text-secondary animate-pulse" />
-            <h2 className="text-4xl md:text-6xl font-display font-bold text-white text-glow-secondary">
+          <div className="flex flex-col items-center gap-2 md:gap-4 p-4 md:p-6 bg-black/80 backdrop-blur-md border border-secondary/50 rounded-xl max-w-[90vw]">
+            <MemoryStick className="w-10 h-10 md:w-16 md:h-16 text-secondary animate-pulse" />
+            <h2 className="text-2xl md:text-6xl font-display font-bold text-white text-glow-secondary">
               MEMORY & AUTO
             </h2>
-            <p className="text-xl md:text-2xl font-mono text-secondary">
+            <p className="text-sm md:text-2xl font-mono text-secondary">
               Robotics // Automation
             </p>
-             <p className="text-xs text-muted-foreground mt-2 animate-bounce">(Click to Continue)</p>
+             <p className="text-[10px] md:text-xs text-muted-foreground mt-1 md:mt-2 animate-bounce">(Click to Continue)</p>
           </div>
         </div>
 
         {/* GPU Text */}
         <div className="hero-text-overlay text-gpu absolute bottom-1/4 left-1/4 text-center pointer-events-auto">
-          <div className="flex flex-col items-center gap-4 p-6 bg-black/80 backdrop-blur-md border border-accent/50 rounded-xl">
-            <MonitorPlay className="w-16 h-16 text-accent animate-pulse" />
-            <h2 className="text-4xl md:text-6xl font-display font-bold text-white">
+          <div className="flex flex-col items-center gap-2 md:gap-4 p-4 md:p-6 bg-black/80 backdrop-blur-md border border-accent/50 rounded-xl max-w-[90vw]">
+            <MonitorPlay className="w-10 h-10 md:w-16 md:h-16 text-accent animate-pulse" />
+            <h2 className="text-2xl md:text-6xl font-display font-bold text-white text-center leading-tight">
               GRAPHICS ENGINE
             </h2>
-            <p className="text-xl md:text-2xl font-mono text-accent">
+            <p className="text-sm md:text-2xl font-mono text-accent">
               Game Dev // Digital Media
             </p>
-             <p className="text-xs text-muted-foreground mt-2 animate-bounce">(Click to Continue)</p>
+             <p className="text-[10px] md:text-xs text-muted-foreground mt-1 md:mt-2 animate-bounce">(Click to Continue)</p>
           </div>
         </div>
 
         {/* Final CTA */}
-        <div className="final-cta absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-auto">
-          <div className="text-center space-y-8 max-w-4xl px-4 w-full">
-            <h1 className="text-3xl md:text-6xl lg:text-7xl font-display font-black text-white tracking-tighter text-glow break-words leading-tight">
+        <div className="final-cta absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm pointer-events-auto p-4">
+          <div className="text-center space-y-6 md:space-y-8 max-w-4xl w-full mt-10 md:mt-0">
+            <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-display font-black text-white tracking-tighter text-glow break-words leading-tight">
               TheCodingAcademy<span className="text-primary">.us</span>
             </h1>
-            <p className="text-lg md:text-2xl font-sans font-light text-muted-foreground max-w-2xl mx-auto px-4">
+            <p className="text-base sm:text-lg md:text-2xl font-sans font-light text-muted-foreground max-w-2xl mx-auto">
               Master the hardware and software of tomorrow.
             </p>
             
-            <div className="flex flex-col md:flex-row items-center justify-center gap-6 mt-8">
-              <div className="px-8 py-4 border border-primary/30 bg-primary/5 rounded-lg">
-                <span className="block text-sm font-mono text-primary mb-1">WEEKLY TUITION</span>
-                <span className="text-4xl font-display font-bold text-white">$800</span>
+            <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-6 mt-6 md:mt-8 w-full">
+              <div className="w-full md:w-auto px-6 py-3 md:px-8 md:py-4 border border-primary/30 bg-primary/5 rounded-lg">
+                <span className="block text-xs md:text-sm font-mono text-primary mb-1">WEEKLY TUITION</span>
+                <span className="text-3xl md:text-4xl font-display font-bold text-white">$800</span>
               </div>
               
               <Link href="/auth">
-                <Button size="lg" className="h-20 px-10 text-2xl font-display font-bold bg-primary hover:bg-primary/90 text-background rounded-none skew-x-[-10deg] border-2 border-primary hover:scale-105 transition-transform">
-                  <span className="skew-x-[10deg]">ENROLL SYSTEM</span>
-                  <ArrowRight className="ml-2 w-6 h-6 skew-x-[10deg]" />
+                <Button size="lg" className="w-full md:w-auto h-16 md:h-20 px-6 md:px-10 text-lg md:text-2xl font-display font-bold bg-primary hover:bg-primary/90 text-background rounded-none skew-x-0 md:skew-x-[-10deg] border-2 border-primary hover:scale-105 transition-transform">
+                  <span className="md:skew-x-[10deg]">ENROLL SYSTEM</span>
+                  <ArrowRight className="ml-2 w-5 h-5 md:w-6 md:h-6 md:skew-x-[10deg]" />
                 </Button>
               </Link>
             </div>
