@@ -70,7 +70,7 @@ export class DatabaseStorage implements IStorage {
 
   async getActiveStudents(): Promise<User[]> {
     const allStudents = await db.select().from(users).where(eq(users.role, "student"));
-    return allStudents.filter(s => s.status === "active");
+    return allStudents.filter((s: User) => s.status === "active");
   }
 
   async getAllStudents(): Promise<User[]> {

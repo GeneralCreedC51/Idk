@@ -1,41 +1,78 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useLocation } from "wouter";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Lock, CreditCard, CheckCircle, Clock, User, ShieldCheck, Video, MessageSquare, FolderGit2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import { useToast } from "@/hooks/use-toast";
+
+async function apiRequest(url: string, options?: RequestInit) {
+  const res = await fetch(url, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({ message: "Request failed" }));
+    throw new Error(data.message || "Request failed");
+  }
+  return res.json();
+}
 
 export default function Portal() {
-  const { user, updateStatus } = useAuth();
+  const { user, isLoading, refetchUser } = useAuth();
   const [, setLocation] = useLocation();
 
-  useEffect(() => {
-    if (!user) {
-      setLocation("/");
-    }
-  }, [user, setLocation]);
-
-  if (!user) return null;
+  if (isLoading) return null;
+  if (!user) {
+    setLocation("/auth");
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <div className="container mx-auto px-6 py-24">
-        {user.status === "setup" && <SetupStep onComplete={() => updateStatus("pending")} />}
+        {user.status === "setup" && <SetupStep onComplete={refetchUser} />}
         {user.status === "pending" && <PendingStep />}
-        {user.status === "payment" && <PaymentStep onComplete={() => updateStatus("active")} />}
+        {user.status === "payment" && <PaymentStep onComplete={refetchUser} />}
         {user.status === "active" && <StudentDashboard />}
+        {user.status === "rejected" && <RejectedStep />}
       </div>
     </div>
   );
 }
 
 function SetupStep({ onComplete }: { onComplete: () => void }) {
+  const { toast } = useToast();
+  const [name, setName] = useState("");
+  const [age, setAge] = useState("");
+  const [interest, setInterest] = useState("Coding (Python/JS)");
+  const [reason, setReason] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!name.trim() || !age.trim()) {
+      toast({ title: "Error", description: "Please fill in your name and age", variant: "destructive" });
+      return;
+    }
+    setLoading(true);
+    try {
+      await apiRequest("/api/profile", {
+        method: "POST",
+        body: JSON.stringify({ name, age: parseInt(age), interest, reason }),
+      });
+      onComplete();
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <Card className="max-w-2xl mx-auto border-primary/20 bg-card/50 backdrop-blur">
       <CardHeader>
@@ -46,16 +83,16 @@ function SetupStep({ onComplete }: { onComplete: () => void }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label className="font-mono text-xs uppercase text-primary">Full Name</Label>
-            <Input placeholder="John Doe" className="bg-background/50 border-primary/20" />
+            <Input data-testid="input-name" placeholder="John Doe" className="bg-background/50 border-primary/20" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label className="font-mono text-xs uppercase text-primary">Age</Label>
-            <Input type="number" placeholder="16" className="bg-background/50 border-primary/20" />
+            <Input data-testid="input-age" type="number" placeholder="16" className="bg-background/50 border-primary/20" value={age} onChange={(e) => setAge(e.target.value)} />
           </div>
         </div>
         <div className="space-y-2">
           <Label className="font-mono text-xs uppercase text-primary">Primary Interest</Label>
-          <select className="flex h-10 w-full rounded-md border border-primary/20 bg-background/50 px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+          <select data-testid="select-interest" className="flex h-10 w-full rounded-md border border-primary/20 bg-background/50 px-3 py-2 text-sm" value={interest} onChange={(e) => setInterest(e.target.value)}>
             <option>Coding (Python/JS)</option>
             <option>Robotics & Hardware</option>
             <option>Game Development</option>
@@ -63,19 +100,19 @@ function SetupStep({ onComplete }: { onComplete: () => void }) {
         </div>
         <div className="space-y-2">
           <Label className="font-mono text-xs uppercase text-primary">Why do you want to join?</Label>
-          <Input className="bg-background/50 border-primary/20 h-20" />
+          <Input data-testid="input-reason" className="bg-background/50 border-primary/20 h-20" value={reason} onChange={(e) => setReason(e.target.value)} />
         </div>
       </CardContent>
       <CardFooter>
-        <Button onClick={onComplete} className="w-full bg-primary text-background font-bold">SUBMIT PROFILE</Button>
+        <Button data-testid="button-submit-profile" onClick={handleSubmit} disabled={loading} className="w-full bg-primary text-background font-bold">
+          {loading ? "SUBMITTING..." : "SUBMIT PROFILE"}
+        </Button>
       </CardFooter>
     </Card>
   );
 }
 
 function PendingStep() {
-  const { updateStatus } = useAuth(); // Just for demo/debugging
-  
   return (
     <Card className="max-w-md mx-auto border-dashed border-yellow-500/50 bg-yellow-500/5 backdrop-blur text-center">
       <CardContent className="pt-6 space-y-4">
@@ -87,11 +124,23 @@ function PendingStep() {
           Your application is currently under review by TheCodingAcademy Console.
           You will be notified once accepted.
         </p>
-        <div className="pt-8 opacity-50 hover:opacity-100 transition-opacity">
-           <Button variant="ghost" size="sm" className="text-xs text-muted-foreground font-mono" onClick={() => updateStatus('payment')}>
-             [DEBUG: SIMULATE ACCEPTANCE]
-           </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function RejectedStep() {
+  return (
+    <Card className="max-w-md mx-auto border-dashed border-red-500/50 bg-red-500/5 backdrop-blur text-center">
+      <CardContent className="pt-6 space-y-4">
+        <div className="mx-auto w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center">
+          <Lock className="w-8 h-8 text-red-500" />
         </div>
+        <h2 className="text-2xl font-display text-red-500">APPLICATION DENIED</h2>
+        <p className="font-mono text-muted-foreground">
+          Unfortunately, your application was not accepted at this time.
+          Please contact support for more information.
+        </p>
       </CardContent>
     </Card>
   );
@@ -99,13 +148,18 @@ function PendingStep() {
 
 function PaymentStep({ onComplete }: { onComplete: () => void }) {
   const [processing, setProcessing] = useState(false);
+  const { toast } = useToast();
 
-  const handlePay = () => {
+  const handlePay = async () => {
     setProcessing(true);
-    setTimeout(() => {
-      setProcessing(false);
+    try {
+      await apiRequest("/api/confirm-payment", { method: "POST" });
       onComplete();
-    }, 2000);
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+      setProcessing(false);
+    }
   };
 
   return (
@@ -121,7 +175,6 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
         </div>
         
         <div className="space-y-2 opacity-75 pointer-events-none">
-          {/* Fake Stripe Elements */}
           <Label className="font-mono text-xs uppercase">Card Number</Label>
           <div className="flex flex-wrap sm:flex-nowrap gap-2">
             <Input value="4242 4242 4242 4242" readOnly className="font-mono bg-background/50 border-primary/20 w-full sm:w-auto flex-1" />
@@ -136,7 +189,7 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
         </div>
       </CardContent>
       <CardFooter>
-        <Button onClick={handlePay} className="w-full bg-primary text-background font-bold" disabled={processing}>
+        <Button data-testid="button-confirm-payment" onClick={handlePay} className="w-full bg-primary text-background font-bold" disabled={processing}>
           {processing ? "PROCESSING TRANSACTION..." : "CONFIRM PAYMENT"}
         </Button>
       </CardFooter>
@@ -145,6 +198,19 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
 }
 
 function StudentDashboard() {
+  const { data: schedule } = useQuery({
+    queryKey: ["schedule"],
+    queryFn: () => apiRequest("/api/schedule"),
+  });
+  const { data: assignmentsList } = useQuery({
+    queryKey: ["assignments"],
+    queryFn: () => apiRequest("/api/assignments"),
+  });
+  const { data: noticesList } = useQuery({
+    queryKey: ["notices"],
+    queryFn: () => apiRequest("/api/notices"),
+  });
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -159,7 +225,6 @@ function StudentDashboard() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Schedule */}
         <Card className="col-span-1 md:col-span-2 border-primary/20 bg-card/50">
           <CardHeader>
              <CardTitle className="font-display text-primary flex items-center gap-2">
@@ -168,23 +233,19 @@ function StudentDashboard() {
           </CardHeader>
           <CardContent>
              <div className="space-y-4 font-mono text-sm">
-               {[
-                 { time: "09:00", event: "Morning Standup", type: "voice" },
-                 { time: "10:00", event: "Python Advanced Structures", type: "code" },
-                 { time: "13:00", event: "Robotics Lab: Servo Control", type: "hardware" },
-                 { time: "15:00", event: "Team Project: Unity Physics", type: "game" },
-               ].map((item, i) => (
-                 <div key={i} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 p-3 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors">
+               {schedule && schedule.length > 0 ? schedule.map((item: any) => (
+                 <div key={item.id} className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 p-3 border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors">
                     <span className="text-primary">{item.time}</span>
                     <span className="flex-1 text-sm">{item.event}</span>
                     <span className="text-[10px] px-2 py-1 rounded bg-white/10 uppercase self-start sm:self-auto">{item.type}</span>
                  </div>
-               ))}
+               )) : (
+                 <div className="text-muted-foreground text-center py-4">No schedule items yet. Check back soon.</div>
+               )}
              </div>
           </CardContent>
         </Card>
 
-        {/* Assignments */}
         <Card className="border-secondary/20 bg-card/50">
           <CardHeader>
              <CardTitle className="font-display text-secondary flex items-center gap-2">
@@ -193,23 +254,24 @@ function StudentDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-               <div className="p-3 bg-secondary/10 border border-secondary/30 rounded">
-                 <div className="text-sm font-bold text-white mb-1">Build a Discord Bot</div>
-                 <div className="text-xs font-mono text-secondary-foreground">Due: Today 23:59</div>
-                 <div className="mt-2 w-full bg-black/50 h-1.5 rounded-full overflow-hidden">
-                   <div className="bg-secondary h-full w-[80%]"></div>
-                 </div>
-               </div>
-               <div className="p-3 bg-background/50 border border-white/10 rounded opacity-75">
-                 <div className="text-sm font-bold text-white mb-1">Solder Circuit Board</div>
-                 <div className="text-xs font-mono text-muted-foreground">Due: Tomorrow</div>
-               </div>
+              {assignmentsList && assignmentsList.length > 0 ? assignmentsList.map((a: any) => (
+                <div key={a.id} className="p-3 bg-secondary/10 border border-secondary/30 rounded">
+                  <div className="text-sm font-bold text-white mb-1">{a.title}</div>
+                  <div className="text-xs font-mono text-secondary-foreground">Due: {a.dueDate}</div>
+                  {a.progress > 0 && (
+                    <div className="mt-2 w-full bg-black/50 h-1.5 rounded-full overflow-hidden">
+                      <div className="bg-secondary h-full" style={{ width: `${a.progress}%` }}></div>
+                    </div>
+                  )}
+                </div>
+              )) : (
+                <div className="text-muted-foreground text-center py-4 text-sm">No assignments yet.</div>
+              )}
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Global Notices */}
       <Card className="border-accent/20 bg-card/50">
         <CardHeader>
            <CardTitle className="font-display text-accent flex items-center gap-2">
@@ -217,9 +279,15 @@ function StudentDashboard() {
            </CardTitle>
         </CardHeader>
         <CardContent>
-           <div className="font-mono text-sm text-muted-foreground">
-             <span className="text-accent">[ADMIN]</span> Server maintenance scheduled for 0200 hours. Please save all code repositories locally.
-           </div>
+          <div className="space-y-2">
+            {noticesList && noticesList.length > 0 ? noticesList.map((n: any) => (
+              <div key={n.id} className="font-mono text-sm text-muted-foreground">
+                <span className="text-accent">[ADMIN]</span> {n.message}
+              </div>
+            )) : (
+              <div className="font-mono text-sm text-muted-foreground text-center py-2">No notices at this time.</div>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

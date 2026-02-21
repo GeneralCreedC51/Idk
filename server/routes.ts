@@ -150,7 +150,7 @@ export async function registerRoutes(
       if (!["pending", "payment", "active", "rejected"].includes(status)) {
         return res.status(400).json({ message: "Invalid status" });
       }
-      const user = await storage.updateUserStatus(req.params.id, status);
+      const user = await storage.updateUserStatus(req.params.id as string, status);
       const { password, ...safeUser } = user;
       res.json(safeUser);
     } catch (error) {
@@ -189,7 +189,7 @@ export async function registerRoutes(
   });
 
   app.delete("/api/schedule/:id", requireAdmin, async (req: Request, res: Response) => {
-    await storage.deleteScheduleItem(req.params.id);
+    await storage.deleteScheduleItem(req.params.id as string);
     res.json({ message: "Deleted" });
   });
 
@@ -209,7 +209,7 @@ export async function registerRoutes(
   });
 
   app.delete("/api/assignments/:id", requireAdmin, async (req: Request, res: Response) => {
-    await storage.deleteAssignment(req.params.id);
+    await storage.deleteAssignment(req.params.id as string);
     res.json({ message: "Deleted" });
   });
 
@@ -229,7 +229,7 @@ export async function registerRoutes(
   });
 
   app.delete("/api/notices/:id", requireAdmin, async (req: Request, res: Response) => {
-    await storage.deleteNotice(req.params.id);
+    await storage.deleteNotice(req.params.id as string);
     res.json({ message: "Deleted" });
   });
 
