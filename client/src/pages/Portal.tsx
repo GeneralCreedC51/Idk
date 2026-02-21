@@ -402,18 +402,18 @@ function StudentDashboard() {
         <div className="flex flex-col sm:flex-row flex-wrap gap-2 w-full lg:w-auto">
           {videoChannels.length > 0 ? (
             <a href={videoChannels[0].url} target="_blank" rel="noopener noreferrer" className="inline-flex w-full sm:w-auto">
-              <Button className="bg-secondary text-white hover:bg-secondary/90 w-full sm:w-32 h-10 px-3 text-xs whitespace-nowrap" data-testid="button-join-video">
+              <Button className="bg-secondary text-white hover:bg-secondary/90 w-full sm:w-auto h-10 px-3 text-xs whitespace-nowrap" data-testid="button-join-video">
                 <Video className="mr-1.5 w-3.5 h-3.5 shrink-0"/> Join Video
               </Button>
             </a>
           ) : (
-            <Button className="bg-secondary/50 text-white/50 w-full sm:w-32 h-10 cursor-not-allowed px-3 text-xs whitespace-nowrap" disabled data-testid="button-join-video">
+            <Button className="bg-secondary/50 text-white/50 w-full sm:w-auto h-10 cursor-not-allowed px-3 text-xs whitespace-nowrap" disabled data-testid="button-join-video">
               <Video className="mr-1.5 w-3.5 h-3.5 shrink-0"/> No Video
             </Button>
           )}
           <Button
             variant="outline"
-            className="border-primary/50 text-primary hover:bg-primary/10 w-full sm:w-32 h-10 px-3 text-xs whitespace-nowrap"
+            className="border-primary/50 text-primary hover:bg-primary/10 w-full sm:w-auto h-10 px-3 text-xs whitespace-nowrap"
             onClick={() => setShowChat(true)}
             data-testid="button-open-chat"
           >
@@ -421,7 +421,7 @@ function StudentDashboard() {
           </Button>
           <Button
             variant="outline"
-            className="border-blue-400/50 text-blue-400 hover:bg-blue-400/10 w-full sm:w-32 h-10 relative px-3 text-xs whitespace-nowrap"
+            className="border-blue-400/50 text-blue-400 hover:bg-blue-400/10 w-full sm:w-auto h-10 relative px-3 text-xs whitespace-nowrap"
             onClick={() => setShowDm(true)}
             data-testid="button-open-dm"
           >
