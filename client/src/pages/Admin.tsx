@@ -814,6 +814,7 @@ function AdminChatTab() {
   const [newChannelName, setNewChannelName] = useState("");
   const [newChannelVisibility, setNewChannelVisibility] = useState<"public" | "private">("public");
   const [newChannelRoles, setNewChannelRoles] = useState<string[]>([]);
+  const [newChannelUserIds, setNewChannelUserIds] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { data: messages = [] } = useQuery({
@@ -872,6 +873,7 @@ function AdminChatTab() {
       setNewChannelName("");
       setNewChannelVisibility("public");
       setNewChannelRoles([]);
+      setNewChannelUserIds([]);
       toast({ title: "Channel Created" });
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
@@ -920,6 +922,7 @@ function AdminChatTab() {
       name: newChannelName.trim().toLowerCase().replace(/\s+/g, "-"),
       visibility: newChannelVisibility,
       allowedRoles: newChannelVisibility === "private" ? newChannelRoles : [],
+      allowedUserIds: newChannelVisibility === "private" ? newChannelUserIds : [],
     });
   };
 
@@ -1021,19 +1024,44 @@ function AdminChatTab() {
                   </button>
                 </div>
                 {newChannelVisibility === "private" && (
-                  <div className="space-y-1">
-                    <p className="text-[9px] text-green-500/40 uppercase">ALLOWED ROLES</p>
-                    {["Cadet", "Senior Cadet", "Instructor", "Mentor", "Moderator", "VIP"].map(r => (
-                      <label key={r} className="flex items-center gap-1.5 text-[10px] text-green-500/60 cursor-pointer hover:text-green-400">
-                        <input
-                          type="checkbox"
-                          checked={newChannelRoles.includes(r)}
-                          onChange={(e) => setNewChannelRoles(e.target.checked ? [...newChannelRoles, r] : newChannelRoles.filter(x => x !== r))}
-                          className="accent-green-500"
-                        />
-                        {r}
-                      </label>
-                    ))}
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <p className="text-[9px] text-green-500/40 uppercase tracking-wider">ALLOWED ROLES</p>
+                      <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                        {["Cadet", "Senior Cadet", "Instructor", "Mentor", "Moderator", "VIP"].map(r => (
+                          <label key={r} className="flex items-center gap-1.5 text-[10px] text-green-500/60 cursor-pointer hover:text-green-400">
+                            <input
+                              type="checkbox"
+                              checked={newChannelRoles.includes(r)}
+                              onChange={(e) => setNewChannelRoles(e.target.checked ? [...newChannelRoles, r] : newChannelRoles.filter(x => x !== r))}
+                              className="accent-green-500 w-3 h-3"
+                            />
+                            {r}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <p className="text-[9px] text-green-500/40 uppercase tracking-wider">ALLOWED USERS</p>
+                      <div className="max-h-32 overflow-y-auto border border-green-500/10 rounded p-1 space-y-1 bg-black/40 no-scrollbar">
+                        {members.filter((m: any) => m.role !== "admin").length === 0 && (
+                          <p className="text-[9px] text-green-500/30 text-center py-1 italic">No students found</p>
+                        )}
+                        {members.filter((m: any) => m.role !== "admin").map((m: any) => (
+                          <label key={m.id} className="flex items-center gap-1.5 text-[10px] text-green-500/60 cursor-pointer hover:text-green-400 px-1 py-0.5 rounded hover:bg-green-500/5 transition-colors">
+                            <input
+                              type="checkbox"
+                              checked={newChannelUserIds.includes(m.id)}
+                              onChange={(e) => setNewChannelUserIds(e.target.checked ? [...newChannelUserIds, m.id] : newChannelUserIds.filter(x => x !== m.id))}
+                              className="accent-green-500 w-3 h-3"
+                            />
+                            <span className="truncate">{m.username}</span>
+                            <span className="text-[8px] opacity-40 ml-auto">({m.chatRole || "Cadet"})</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 )}
                 <button
