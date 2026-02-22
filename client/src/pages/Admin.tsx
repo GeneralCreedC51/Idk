@@ -4,9 +4,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Terminal, Users, DollarSign, Send, LogOut, Check, X, ShieldAlert, Plus, Clock, FolderGit2, Trash2, MessageSquare, Video, Phone, ExternalLink, CheckCircle, AlertCircle, Eye, Mail, ArrowLeft, Timer, Lock, Hash, Settings } from "lucide-react";
+import { Terminal, Users, DollarSign, Send, LogOut, Check, X, ShieldAlert, Plus, Clock, FolderGit2, Trash2, MessageSquare, Video, Phone, ExternalLink, CheckCircle, AlertCircle, Eye, Mail, ArrowLeft, Timer, Lock, Hash, Settings, ImageIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import { useUpload } from "@/hooks/use-upload";
 
 async function apiRequest(url: string, options?: RequestInit) {
   const res = await fetch(url, {
@@ -401,6 +403,7 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
+  const { getUploadParameters } = useUpload();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { data: messages = [] } = useQuery({
@@ -410,9 +413,9 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
   });
 
   const sendMessage = useMutation({
-    mutationFn: (msg: string) => apiRequest("/api/private-messages", {
+    mutationFn: (data: { message: string; imageUrl?: string }) => apiRequest("/api/private-messages", {
       method: "POST",
-      body: JSON.stringify({ receiverId: targetUser.id, message: msg }),
+      body: JSON.stringify({ ...data, receiverId: targetUser.id }),
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["private-messages", targetUser.id] });
@@ -425,9 +428,9 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSend = () => {
-    if (!message.trim()) return;
-    sendMessage.mutate(message.trim());
+  const handleSend = (imageUrl?: string) => {
+    if (!message.trim() && !imageUrl) return;
+    sendMessage.mutate({ message: message.trim() || "Sent an image", imageUrl });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -527,10 +530,26 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
             className="flex-1 bg-transparent border-0 outline-none text-green-400 text-sm py-2.5 px-1 placeholder:text-green-500/25 font-mono"
             maxLength={1000}
           />
+          <ObjectUploader
+            onGetUploadParameters={getUploadParameters}
+            onComplete={(result) => {
+              if (result.successful?.[0]) {
+                const uploadResponse = result.successful[0].response?.body as any;
+                if (uploadResponse?.objectPath) {
+                  // Re-use handleSend for DM image upload
+                  // Note: The handleSend in PrivateChatTab needs to be updated too
+                  sendMessage.mutate({ message: "Sent an image", imageUrl: uploadResponse.objectPath });
+                }
+              }
+            }}
+            buttonClassName="p-1.5 text-green-500/30 hover:text-green-400 transition-colors bg-transparent border-0 shadow-none"
+          >
+            <ImageIcon className="w-4 h-4" />
+          </ObjectUploader>
           <button
             data-testid="button-send-dm"
-            onClick={handleSend}
-            disabled={!message.trim() || sendMessage.isPending}
+            onClick={() => handleSend()}
+            disabled={(!message.trim()) || sendMessage.isPending}
             className="text-green-500/50 hover:text-green-400 p-1.5 disabled:opacity-20 shrink-0 transition-colors"
           >
             <Send className="w-4 h-4" />
@@ -1203,7 +1222,12 @@ function AdminChatTab() {
                               </span>
                             </div>
                           )}
-                          <p className="text-green-100/80 text-sm leading-relaxed break-words">{msg.message}</p>
+                            <p className="text-green-100/80 text-sm leading-relaxed break-words">{msg.message}</p>
+                            {msg.imageUrl && (
+                              <div className="mt-2 rounded-lg overflow-hidden border border-green-500/10 max-w-sm">
+                                <img src={msg.imageUrl} alt="Uploaded" className="w-full h-auto object-cover" />
+                              </div>
+                            )}
                         </div>
                         <button
                           onClick={() => deleteMessage.mutate(msg.id)}
@@ -1232,10 +1256,24 @@ function AdminChatTab() {
                   className="flex-1 bg-transparent border-0 outline-none text-green-400 text-sm py-2.5 px-1 placeholder:text-green-500/25 font-mono"
                   maxLength={1000}
                 />
+                <ObjectUploader
+                  onGetUploadParameters={getUploadParameters}
+                  onComplete={(result) => {
+                    if (result.successful?.[0]) {
+                      const uploadResponse = result.successful[0].response?.body as any;
+                      if (uploadResponse?.objectPath) {
+                        handleSend(uploadResponse.objectPath);
+                      }
+                    }
+                  }}
+                  buttonClassName="p-1.5 text-green-500/30 hover:text-green-400 transition-colors bg-transparent border-0 shadow-none"
+                >
+                  <ImageIcon className="w-4 h-4" />
+                </ObjectUploader>
                 <button
                   data-testid="button-admin-send"
-                  onClick={handleSend}
-                  disabled={!message.trim() || sendMessage.isPending}
+                  onClick={() => handleSend()}
+                  disabled={(!message.trim() && !sendMessage.isPending)}
                   className="text-green-500/50 hover:text-green-400 p-1.5 disabled:opacity-20 shrink-0 transition-colors"
                 >
                   <Send className="w-4 h-4" />

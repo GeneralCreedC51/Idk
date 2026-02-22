@@ -37,7 +37,7 @@ export interface IStorage {
   deleteNotice(id: string): Promise<void>;
 
   getChatMessages(limit?: number, channelId?: string | null): Promise<ChatMessage[]>;
-  createChatMessage(msg: { userId: string; username: string; role: string; message: string; channelId?: string | null }): Promise<ChatMessage>;
+  createChatMessage(msg: { userId: string; username: string; role: string; message: string; imageUrl?: string | null; channelId?: string | null }): Promise<ChatMessage>;
   deleteChatMessage(id: string): Promise<void>;
 
   getTextChannels(): Promise<TextChannel[]>;
@@ -51,7 +51,7 @@ export interface IStorage {
   deleteChannel(id: string): Promise<void>;
 
   getPrivateMessages(userId1: string, userId2: string): Promise<PrivateMessage[]>;
-  createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string }): Promise<PrivateMessage>;
+  createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string; imageUrl?: string | null }): Promise<PrivateMessage>;
   markMessagesRead(receiverId: string, senderId: string): Promise<void>;
   getUnreadCount(userId: string): Promise<number>;
   getConversationList(userId: string): Promise<{ partnerId: string; partnerUsername: string; lastMessage: string; lastAt: Date | null; unread: number }[]>;
@@ -222,7 +222,7 @@ export class DatabaseStorage implements IStorage {
     return messages.reverse();
   }
 
-  async createChatMessage(msg: { userId: string; username: string; role: string; message: string; channelId?: string | null }): Promise<ChatMessage> {
+  async createChatMessage(msg: { userId: string; username: string; role: string; message: string; imageUrl?: string | null; channelId?: string | null }): Promise<ChatMessage> {
     const [created] = await db.insert(chatMessages).values(msg).returning();
     return created;
   }
@@ -283,7 +283,7 @@ export class DatabaseStorage implements IStorage {
     return msgs;
   }
 
-  async createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string }): Promise<PrivateMessage> {
+  async createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string; imageUrl?: string | null }): Promise<PrivateMessage> {
     const [created] = await db.insert(privateMessages).values(msg).returning();
     return created;
   }

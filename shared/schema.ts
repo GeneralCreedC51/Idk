@@ -61,6 +61,7 @@ export const chatMessages = pgTable("chat_messages", {
   username: text("username").notNull(),
   role: text("role").notNull().default("student"),
   message: text("message").notNull(),
+  imageUrl: text("image_url"),
   channelId: varchar("channel_id"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -81,6 +82,7 @@ export const privateMessages = pgTable("private_messages", {
   senderUsername: text("sender_username").notNull(),
   senderRole: text("sender_role").notNull(),
   message: text("message").notNull(),
+  imageUrl: text("image_url"),
   read: boolean("read").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -132,6 +134,7 @@ export const insertNoticeSchema = createInsertSchema(notices).pick({
 
 export const insertChatMessageSchema = z.object({
   message: z.string().min(1).max(1000),
+  imageUrl: z.string().optional(),
   channelId: z.string().optional(),
 });
 
@@ -151,6 +154,7 @@ export const insertChannelSchema = z.object({
 export const insertPrivateMessageSchema = z.object({
   receiverId: z.string().min(1),
   message: z.string().min(1).max(1000),
+  imageUrl: z.string().optional(),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;

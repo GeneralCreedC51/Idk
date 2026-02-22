@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Lock, CreditCard, CheckCircle, Clock, User, Users, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut, Send, X, ExternalLink, Phone, Mail, Timer, ArrowLeft, Plus, Hash } from "lucide-react";
+import { Lock, CreditCard, CheckCircle, Clock, User, Users, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut, Send, X, ExternalLink, Phone, Mail, Timer, ArrowLeft, Plus, Hash, ImageIcon } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useToast } from "@/hooks/use-toast";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import { useUpload } from "@/hooks/use-upload";
 
 async function apiRequest(url: string, options?: RequestInit) {
   const res = await fetch(url, {
@@ -731,6 +733,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
+  const { getUploadParameters } = useUpload();
   const [activeChannel, setActiveChannel] = useState<string>(() => {
     return localStorage.getItem("portal_last_tab") || "general";
   });
@@ -799,9 +802,9 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     : activeChannel === "dm" ? "admin-dm" : "general";
 
   const sendMessage_mut = useMutation({
-    mutationFn: (msg: string) => apiRequest("/api/chat", {
+    mutationFn: (data: { message: string; imageUrl?: string }) => apiRequest("/api/chat", {
       method: "POST",
-      body: JSON.stringify({ message: msg, channelId: activeTextChannelId }),
+      body: JSON.stringify({ ...data, channelId: activeTextChannelId }),
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["chat-messages", activeTextChannelId] });
@@ -811,11 +814,11 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
   });
 
   const sendDm = useMutation({
-    mutationFn: (msg: string) => {
+    mutationFn: (data: { message: string; imageUrl?: string }) => {
       if (!adminId) throw new Error("No admin conversation found");
       return apiRequest("/api/private-messages", {
         method: "POST",
-        body: JSON.stringify({ receiverId: adminId, message: msg }),
+        body: JSON.stringify({ ...data, receiverId: adminId }),
       });
     },
     onSuccess: () => {
@@ -830,12 +833,12 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, dmMessages, activeChannel]);
 
-  const handleSend = () => {
-    if (!message.trim()) return;
+  const handleSend = (imageUrl?: string) => {
+    if (!message.trim() && !imageUrl) return;
     if (activeChannel === "dm") {
-      sendDm.mutate(message.trim());
+      sendDm.mutate({ message: message.trim() || "Sent an image", imageUrl });
     } else {
-      sendMessage_mut.mutate(message.trim());
+      sendMessage_mut.mutate({ message: message.trim() || "Sent an image", imageUrl });
     }
   };
 
@@ -1088,6 +1091,11 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
                               </div>
                             )}
                             <p className="text-white/80 text-sm leading-relaxed break-words">{msg.message}</p>
+                            {msg.imageUrl && (
+                              <div className="mt-2 rounded-lg overflow-hidden border border-primary/10 max-w-sm">
+                                <img src={msg.imageUrl} alt="Uploaded" className="w-full h-auto object-cover" />
+                              </div>
+                            )}
                           </div>
                         </div>
                       );
@@ -1108,10 +1116,24 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
                     className="flex-1 bg-transparent border-0 outline-none text-white text-sm py-3 px-2 placeholder:text-muted-foreground/50 font-mono"
                     maxLength={1000}
                   />
+                  <ObjectUploader
+                    onGetUploadParameters={getUploadParameters}
+                    onComplete={(result) => {
+                      if (result.successful?.[0]) {
+                        const uploadResponse = result.successful[0].response?.body as any;
+                        if (uploadResponse?.objectPath) {
+                          handleSend(uploadResponse.objectPath);
+                        }
+                      }
+                    }}
+                    buttonClassName="p-2 text-primary/50 hover:text-primary transition-colors bg-transparent border-0 shadow-none"
+                  >
+                    <ImageIcon className="w-5 h-5" />
+                  </ObjectUploader>
                   <button
                     data-testid="button-send-message"
-                    onClick={handleSend}
-                    disabled={!message.trim() || sendMessage_mut.isPending || sendDm.isPending}
+                    onClick={() => handleSend()}
+                    disabled={(!message.trim()) && !sendMessage_mut.isPending && !sendDm.isPending}
                     className="text-primary/50 hover:text-primary p-2 disabled:opacity-20 shrink-0 transition-colors"
                   >
                     <Send className="w-4 h-4" />

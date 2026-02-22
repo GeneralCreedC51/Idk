@@ -381,6 +381,7 @@ export async function registerRoutes(
         username: user.name || user.username,
         role: user.role,
         message: parsed.data.message,
+        imageUrl: parsed.data.imageUrl || null,
         channelId: parsed.data.channelId || null,
       });
       res.status(201).json(msg);
@@ -520,6 +521,7 @@ export async function registerRoutes(
         senderUsername: sender.name || sender.username,
         senderRole: sender.role,
         message: parsed.data.message,
+        imageUrl: parsed.data.imageUrl || null,
       });
       res.status(201).json(msg);
     } catch (error) {
