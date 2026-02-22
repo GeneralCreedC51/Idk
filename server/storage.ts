@@ -223,7 +223,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createChatMessage(msg: { userId: string; username: string; role: string; message: string; imageUrl?: string | null; channelId?: string | null }): Promise<ChatMessage> {
-    const [created] = await db.insert(chatMessages).values(msg).returning();
+    const [created] = await db.insert(chatMessages).values({
+      userId: msg.userId,
+      username: msg.username,
+      role: msg.role,
+      message: msg.message,
+      imageUrl: msg.imageUrl || null,
+      channelId: msg.channelId || null,
+    }).returning();
     return created;
   }
 
@@ -284,7 +291,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string; imageUrl?: string | null }): Promise<PrivateMessage> {
-    const [created] = await db.insert(privateMessages).values(msg).returning();
+    const [created] = await db.insert(privateMessages).values({
+      senderId: msg.senderId,
+      receiverId: msg.receiverId,
+      senderUsername: msg.senderUsername,
+      senderRole: msg.senderRole,
+      message: msg.message,
+      imageUrl: msg.imageUrl || null,
+    }).returning();
     return created;
   }
 

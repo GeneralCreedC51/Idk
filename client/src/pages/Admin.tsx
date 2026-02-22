@@ -412,8 +412,6 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
     refetchInterval: 3000,
   });
 
-  const { getUploadParameters } = useUpload();
-
   const sendMessage = useMutation({
     mutationFn: (data: { message: string; imageUrl?: string }) => apiRequest("/api/private-messages", {
       method: "POST",

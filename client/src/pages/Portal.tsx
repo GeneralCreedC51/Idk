@@ -801,8 +801,6 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     ? (textChannels as any[]).find((c: any) => c.id === activeTextChannelId)?.name || "channel"
     : activeChannel === "dm" ? "admin-dm" : "general";
 
-  const { getUploadParameters } = useUpload();
-
   const sendMessage_mut = useMutation({
     mutationFn: (data: { message: string; imageUrl?: string }) => apiRequest("/api/chat", {
       method: "POST",
