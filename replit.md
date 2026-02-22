@@ -43,6 +43,7 @@ A full-stack web application for TheCodingAcademy.us - a coding academy platform
 - `shared/schema.ts` - Drizzle schema definitions
 
 ## Recent Changes
+- 2026-02-22: Added Discord-style left/right sidebars to both student and admin chat with channels list, member list grouped by role, and admin role assignment (Cadet, Senior Cadet, Instructor, Mentor, Moderator, VIP)
 - 2026-02-21: Added private messaging, weekly subscription timer, parent/child account registration
 - 2026-02-21: Added group chat, video/voice channels, payment verification, username validation, student profile display, admin student management (drop/view details)
 - 2026-02-21: Converted from mockup to full-stack app with real database, auth, and API routes
