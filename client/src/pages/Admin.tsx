@@ -32,7 +32,13 @@ export default function AdminPage() {
     }
   }, [user, isLoading, setLocation]);
 
-  const [activeTab, setActiveTab] = useState<"users" | "finance" | "content" | "channels" | "chat" | "comms" | "dm">("users");
+  const [activeTab, setActiveTab] = useState<"users" | "finance" | "content" | "channels" | "chat" | "comms" | "dm">(() => {
+    return (localStorage.getItem("admin_last_tab") as any) || "users";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("admin_last_tab", activeTab);
+  }, [activeTab]);
   const [dmTargetUser, setDmTargetUser] = useState<any>(null);
 
   const { data: applicants = [] } = useQuery({
@@ -809,7 +815,17 @@ function AdminChatTab() {
   const [message, setMessage] = useState("");
   const [showMembers, setShowMembers] = useState(true);
   const [roleEditId, setRoleEditId] = useState<string | null>(null);
-  const [activeTextChannel, setActiveTextChannel] = useState<string | null>(null);
+  const [activeTextChannel, setActiveTextChannel] = useState<string | null>(() => {
+    return localStorage.getItem("admin_last_chat_channel");
+  });
+
+  useEffect(() => {
+    if (activeTextChannel) {
+      localStorage.setItem("admin_last_chat_channel", activeTextChannel);
+    } else {
+      localStorage.removeItem("admin_last_chat_channel");
+    }
+  }, [activeTextChannel]);
   const [showCreateChannel, setShowCreateChannel] = useState(false);
   const [newChannelName, setNewChannelName] = useState("");
   const [newChannelVisibility, setNewChannelVisibility] = useState<"public" | "private">("public");

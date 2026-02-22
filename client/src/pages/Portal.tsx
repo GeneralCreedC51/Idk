@@ -731,7 +731,13 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
-  const [activeChannel, setActiveChannel] = useState<string>("general");
+  const [activeChannel, setActiveChannel] = useState<string>(() => {
+    return localStorage.getItem("portal_last_tab") || "general";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("portal_last_tab", activeChannel);
+  }, [activeChannel]);
   const [showMembers, setShowMembers] = useState(true);
   const [showLeftSidebar, setShowLeftSidebar] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
