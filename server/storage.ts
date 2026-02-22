@@ -123,10 +123,22 @@ export class DatabaseStorage implements IStorage {
   async confirmPayment(id: string): Promise<User> {
     const activeUntil = new Date();
     activeUntil.setDate(activeUntil.getDate() + 7);
+    const [existing] = await db.select().from(users).where(eq(users.id, id));
+    let chatRole = existing?.chatRole || "Cadet";
+    if (existing && (!existing.chatRole || existing.chatRole === "Cadet")) {
+      if (existing.accountFor === "child") {
+        chatRole = "Cadet";
+      } else {
+        const age = existing.age || 18;
+        if (age >= 18) chatRole = "Senior Cadet";
+        else chatRole = "Cadet";
+      }
+    }
     const [user] = await db.update(users).set({ 
       paymentConfirmed: true,
       status: "active",
       activeUntil,
+      chatRole,
     }).where(eq(users.id, id)).returning();
     return user;
   }

@@ -4,7 +4,7 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import { storage } from "./storage";
 import { pool } from "./db";
-import { insertUserSchema, profileSchema, insertScheduleSchema, insertAssignmentSchema, insertNoticeSchema, insertChatMessageSchema, insertChannelSchema, insertPrivateMessageSchema } from "@shared/schema";
+import { insertUserSchema, profileSchema, insertScheduleSchema, insertAssignmentSchema, insertNoticeSchema, insertChatMessageSchema, insertChannelSchema, insertPrivateMessageSchema, insertTextChannelSchema } from "@shared/schema";
 import { scryptSync, randomBytes, timingSafeEqual } from "crypto";
 
 const PgStore = connectPgSimple(session);
@@ -334,8 +334,9 @@ export async function registerRoutes(
   });
 
   // Chat messages
-  app.get("/api/chat", requireActive, async (_req: Request, res: Response) => {
-    const messages = await storage.getChatMessages(200);
+  app.get("/api/chat", requireActive, async (req: Request, res: Response) => {
+    const channelId = req.query.channelId as string | undefined;
+    const messages = await storage.getChatMessages(200, channelId || null);
     res.json(messages);
   });
 
@@ -347,15 +348,88 @@ export async function registerRoutes(
       }
       const user = await storage.getUser(req.session.userId!);
       if (!user) return res.status(401).json({ message: "User not found" });
+
+      if (parsed.data.channelId) {
+        const allTextChannels = await storage.getTextChannels();
+        const channel = allTextChannels.find(c => c.id === parsed.data.channelId);
+        if (channel && channel.visibility === "private" && user.role !== "admin") {
+          const hasRoleAccess = channel.allowedRoles?.includes(user.chatRole || "Cadet");
+          const hasUserAccess = channel.allowedUserIds?.includes(user.id);
+          if (!hasRoleAccess && !hasUserAccess) {
+            return res.status(403).json({ message: "You don't have access to this channel" });
+          }
+        }
+      }
+
       const msg = await storage.createChatMessage({
         userId: user.id,
         username: user.name || user.username,
         role: user.role,
         message: parsed.data.message,
+        channelId: parsed.data.channelId || null,
       });
       res.status(201).json(msg);
     } catch (error) {
       res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  app.delete("/api/chat/:id", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      await storage.deleteChatMessage(req.params.id as string);
+      res.json({ message: "Deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete message" });
+    }
+  });
+
+  // Text Channels
+  app.get("/api/text-channels", requireActive, async (req: Request, res: Response) => {
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) return res.status(401).json({ message: "User not found" });
+      const allChannels = await storage.getTextChannels();
+      const visible = allChannels.filter(ch => {
+        if (ch.visibility === "public") return true;
+        if (user.role === "admin") return true;
+        const hasRoleAccess = ch.allowedRoles?.includes(user.chatRole || "Cadet");
+        const hasUserAccess = ch.allowedUserIds?.includes(user.id);
+        return hasRoleAccess || hasUserAccess;
+      });
+      res.json(visible);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get text channels" });
+    }
+  });
+
+  app.post("/api/text-channels", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const parsed = insertTextChannelSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: parsed.error.errors[0]?.message || "Invalid channel data" });
+      }
+      const channel = await storage.createTextChannel(parsed.data);
+      res.status(201).json(channel);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create text channel" });
+    }
+  });
+
+  app.patch("/api/text-channels/:id", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const channel = await storage.updateTextChannel(req.params.id as string, req.body);
+      res.json(channel);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update text channel" });
+    }
+  });
+
+  app.delete("/api/text-channels/:id", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      await storage.deleteTextChannel(req.params.id as string);
+      res.json({ message: "Deleted" });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete text channel" });
     }
   });
 
@@ -475,7 +549,7 @@ export async function registerRoutes(
       if (!validRoles.includes(chatRole)) {
         return res.status(400).json({ message: "Invalid role" });
       }
-      const user = await storage.updateUserChatRole(req.params.id, chatRole);
+      const user = await storage.updateUserChatRole(req.params.id as string, chatRole);
       res.json(user);
     } catch (error) {
       res.status(500).json({ message: "Failed to update role" });
