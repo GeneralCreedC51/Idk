@@ -732,7 +732,8 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
   const { toast } = useToast();
   const [message, setMessage] = useState("");
   const [activeChannel, setActiveChannel] = useState<"general" | "dm">("general");
-  const [showMembers, setShowMembers] = useState(false);
+  const [showMembers, setShowMembers] = useState(true);
+  const [showLeftSidebar, setShowLeftSidebar] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { data: messages = [] } = useQuery({
@@ -758,6 +759,12 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     refetchInterval: 5000,
   });
 
+  const { data: members = [] } = useQuery({
+    queryKey: ["chat-members"],
+    queryFn: () => apiRequest("/api/chat-members"),
+    refetchInterval: 10000,
+  });
+
   const adminConvo = conversations.find((c: any) => true);
   const adminId = adminConvo?.partnerId;
 
@@ -770,6 +777,8 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 
   const unreadCount = unreadData?.unread || 0;
   const activeChannels = (channelsList || []).filter((c: any) => c.active);
+  const videoChannels = activeChannels.filter((c: any) => c.type === "video");
+  const voiceChannels = activeChannels.filter((c: any) => c.type === "voice");
 
   const sendMessage_mut = useMutation({
     mutationFn: (msg: string) => apiRequest("/api/chat", { method: "POST", body: JSON.stringify({ message: msg }) }),
@@ -818,9 +827,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 
   const currentMessages = activeChannel === "dm" ? dmMessages : messages;
 
-  const getInitials = (name: string) => {
-    return name.slice(0, 2).toUpperCase();
-  };
+  const getInitials = (name: string) => name.slice(0, 2).toUpperCase();
 
   const getAvatarColor = (name: string) => {
     const colors = ["bg-indigo-500", "bg-green-500", "bg-yellow-500", "bg-red-500", "bg-pink-500", "bg-purple-500", "bg-blue-500", "bg-teal-500"];
@@ -841,135 +848,277 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     return currTime - prevTime > 5 * 60 * 1000;
   };
 
+  const roleColors: Record<string, string> = {
+    "Instructor": "text-yellow-400",
+    "Senior Cadet": "text-purple-400",
+    "Mentor": "text-blue-400",
+    "Moderator": "text-red-400",
+    "VIP": "text-amber-400",
+    "Cadet": "text-primary",
+  };
+
+  const adminMembers = members.filter((m: any) => m.role === "admin");
+  const membersByRole: Record<string, any[]> = {};
+  members.filter((m: any) => m.role !== "admin").forEach((m: any) => {
+    const role = m.chatRole || "Cadet";
+    if (!membersByRole[role]) membersByRole[role] = [];
+    membersByRole[role].push(m);
+  });
+  const roleOrder = ["Instructor", "Senior Cadet", "Mentor", "Moderator", "VIP", "Cadet"];
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-0 sm:p-4" data-testid="chat-panel-overlay">
+    <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-0 sm:p-2" data-testid="chat-panel-overlay">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative z-10 flex flex-col w-full h-full sm:max-w-3xl sm:h-[85vh] bg-background border border-primary/20 sm:rounded-lg overflow-hidden shadow-[0_0_40px_rgba(0,255,255,0.1)]">
+      <div className="relative z-10 flex w-full h-full sm:max-w-6xl sm:h-[90vh] bg-background border border-primary/20 sm:rounded-lg overflow-hidden shadow-[0_0_60px_rgba(0,255,255,0.08)]">
 
-        <div className="h-11 px-4 flex items-center gap-3 border-b border-primary/20 bg-card/80 shrink-0">
-          <button onClick={onClose} className="text-muted-foreground hover:text-primary transition-colors mr-1" data-testid="button-close-chat">
-            <ArrowLeft className="w-4 h-4" />
-          </button>
+        <div className={`${showLeftSidebar ? "w-[200px]" : "w-0"} shrink-0 bg-card/60 border-r border-primary/10 flex-col overflow-hidden transition-all duration-200 hidden sm:flex`}>
+          <div className="h-12 px-3 flex items-center gap-2 border-b border-primary/15 bg-card/80 shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center">
+              <MessageSquare className="w-3.5 h-3.5 text-primary" />
+            </div>
+            <span className="font-display text-sm font-bold text-white truncate">TCA Chat</span>
+          </div>
 
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-            <button
-              onClick={() => setActiveChannel("general")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-mono whitespace-nowrap transition-colors ${activeChannel === "general" ? "bg-primary/20 text-primary border border-primary/30" : "text-muted-foreground hover:text-white hover:bg-white/5"}`}
-              data-testid="channel-general"
-            >
-              <span className="text-sm font-bold">#</span> general
-            </button>
-            {adminId && (
+          <div className="flex-1 overflow-y-auto p-2 space-y-4">
+            <div>
+              <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest px-1 mb-1">Text Channels</p>
               <button
-                onClick={() => setActiveChannel("dm")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-mono whitespace-nowrap transition-colors relative ${activeChannel === "dm" ? "bg-primary/20 text-primary border border-primary/30" : "text-muted-foreground hover:text-white hover:bg-white/5"}`}
-                data-testid="channel-dm"
+                onClick={() => setActiveChannel("general")}
+                className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors ${activeChannel === "general" ? "bg-primary/15 text-white" : "text-muted-foreground hover:text-white hover:bg-white/5"}`}
+                data-testid="channel-general"
               >
-                <Mail className="w-3 h-3" /> admin-dm
-                {unreadCount > 0 && (
-                  <span className="bg-red-500 text-white text-[9px] font-bold rounded-full min-w-[14px] h-[14px] flex items-center justify-center px-0.5 ml-1">
-                    {unreadCount}
-                  </span>
-                )}
+                <span className="text-base opacity-60">#</span>
+                <span className="truncate">general</span>
               </button>
+              {adminId && (
+                <button
+                  onClick={() => setActiveChannel("dm")}
+                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors relative ${activeChannel === "dm" ? "bg-primary/15 text-white" : "text-muted-foreground hover:text-white hover:bg-white/5"}`}
+                  data-testid="channel-dm"
+                >
+                  <Mail className="w-3.5 h-3.5 opacity-60" />
+                  <span className="truncate">admin-dm</span>
+                  {unreadCount > 0 && (
+                    <span className="ml-auto bg-red-500 text-white text-[9px] font-bold rounded-full min-w-[16px] h-4 flex items-center justify-center px-1">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
+
+            {videoChannels.length > 0 && (
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest px-1 mb-1">Video Channels</p>
+                {videoChannels.map((ch: any) => (
+                  <a
+                    key={ch.id}
+                    href={ch.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm text-muted-foreground hover:text-white hover:bg-white/5 transition-colors"
+                    data-testid={`video-channel-${ch.id}`}
+                  >
+                    <Video className="w-3.5 h-3.5 opacity-60" />
+                    <span className="truncate">{ch.name}</span>
+                    <ExternalLink className="w-3 h-3 ml-auto opacity-30" />
+                  </a>
+                ))}
+              </div>
+            )}
+
+            {voiceChannels.length > 0 && (
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest px-1 mb-1">Voice Channels</p>
+                {voiceChannels.map((ch: any) => (
+                  <a
+                    key={ch.id}
+                    href={ch.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm text-muted-foreground hover:text-white hover:bg-white/5 transition-colors"
+                    data-testid={`voice-channel-${ch.id}`}
+                  >
+                    <Phone className="w-3.5 h-3.5 opacity-60" />
+                    <span className="truncate">{ch.name}</span>
+                    <ExternalLink className="w-3 h-3 ml-auto opacity-30" />
+                  </a>
+                ))}
+              </div>
             )}
           </div>
 
-          <div className="ml-auto flex items-center gap-2 shrink-0">
-            <span className="text-[10px] font-mono text-muted-foreground hidden sm:block">
-              {currentMessages.length} msgs
-            </span>
-            <button onClick={onClose} className="text-muted-foreground hover:text-white p-1 rounded hidden sm:flex" data-testid="button-close-chat-x">
-              <X className="w-4 h-4" />
-            </button>
+          <div className="p-2 border-t border-primary/10 shrink-0">
+            <div className="flex items-center gap-2 px-2 py-1.5 rounded bg-black/30">
+              <div className={`w-7 h-7 rounded-full ${getAvatarColor(user?.username || "")} flex items-center justify-center text-[10px] font-bold text-white`}>
+                {getInitials(user?.username || "U")}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-bold text-white truncate">{user?.username}</p>
+                <p className="text-[10px] text-primary/60 truncate">Online</p>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-2 min-h-0" data-testid="chat-messages-area">
-          {activeChannel === "dm" && !adminId && (
-            <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-              <Mail className="w-10 h-10 mb-3 opacity-40" />
-              <p className="text-sm font-mono">No admin conversation yet.</p>
-              <p className="text-xs mt-1">An admin will reach out when needed.</p>
-            </div>
-          )}
-          {currentMessages.length === 0 && (activeChannel === "general" || adminId) && (
-            <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-              <MessageSquare className="w-10 h-10 mb-3 opacity-40" />
-              <p className="text-sm font-mono">No messages yet</p>
-              <p className="text-xs mt-1">Be the first to say something!</p>
-            </div>
-          )}
-          {currentMessages.length > 0 && (
-            <>
-              <div className="mb-4 pt-2 pb-3 border-b border-primary/10">
-                <p className="text-[11px] text-muted-foreground text-center font-mono">
-                  — {activeChannel === "dm" ? "PRIVATE CHANNEL" : "#GENERAL"} —
-                </p>
-              </div>
-              {currentMessages.map((msg: any, index: number) => {
-                const username = activeChannel === "dm" ? msg.senderUsername : msg.username;
-                const role = activeChannel === "dm" ? msg.senderRole : msg.role;
-                const isAdmin = role === "admin";
-                const showHeader = shouldShowHeader(currentMessages, index);
-
-                return (
-                  <div
-                    key={msg.id}
-                    className={`flex gap-3 px-2 py-0.5 hover:bg-white/[0.02] rounded ${showHeader ? "mt-3 pt-1" : "mt-0"}`}
-                    data-testid={`chat-message-${msg.id}`}
-                  >
-                    {showHeader ? (
-                      <div className={`w-9 h-9 rounded-full border flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 ${isAdmin ? "border-yellow-500/40 bg-yellow-500/10 text-yellow-400" : "border-primary/30 bg-primary/10 text-primary"}`}>
-                        {getInitials(username)}
-                      </div>
-                    ) : (
-                      <div className="w-9 shrink-0" />
-                    )}
-                    <div className="flex-1 min-w-0">
-                      {showHeader && (
-                        <div className="flex items-center gap-2 mb-0.5">
-                          <span className={`font-bold text-sm ${isAdmin ? "text-yellow-400" : "text-primary"}`}>
-                            {username}
-                          </span>
-                          {isAdmin && (
-                            <span className="text-[9px] px-1.5 py-0.5 rounded border border-yellow-500/30 bg-yellow-500/10 text-yellow-400 font-bold uppercase tracking-wider font-mono">ADMIN</span>
-                          )}
-                          <span className="text-[11px] text-muted-foreground font-mono">
-                            {new Date(msg.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                          </span>
-                        </div>
-                      )}
-                      <p className="text-white/80 text-sm leading-relaxed break-words">{msg.message}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-
-        <div className="px-4 pb-3 pt-2 border-t border-primary/10 shrink-0">
-          <div className="flex items-center bg-card/80 border border-primary/20 rounded-lg px-3">
-            <input
-              data-testid="input-chat-message"
-              placeholder={activeChannel === "dm" ? "Message admin..." : "Message #general..."}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={handleKeyDown}
-              className="flex-1 bg-transparent border-0 outline-none text-white text-sm py-3 px-2 placeholder:text-muted-foreground/50 font-mono"
-              maxLength={1000}
-            />
-            <button
-              data-testid="button-send-message"
-              onClick={handleSend}
-              disabled={!message.trim() || sendMessage_mut.isPending || sendDm.isPending}
-              className="text-primary/50 hover:text-primary p-2 disabled:opacity-20 shrink-0 transition-colors"
-            >
-              <Send className="w-4 h-4" />
+        <div className="flex-1 flex flex-col min-w-0">
+          <div className="h-12 px-4 flex items-center gap-3 border-b border-primary/15 bg-card/40 shrink-0">
+            <button onClick={onClose} className="text-muted-foreground hover:text-primary transition-colors sm:hidden" data-testid="button-close-chat">
+              <ArrowLeft className="w-4 h-4" />
             </button>
+            <button onClick={() => setShowLeftSidebar(!showLeftSidebar)} className="text-muted-foreground hover:text-primary transition-colors hidden sm:block" data-testid="button-toggle-left">
+              <MessageSquare className="w-4 h-4" />
+            </button>
+
+            <span className="text-muted-foreground/60 text-lg">#</span>
+            <span className="text-white font-bold text-sm">{activeChannel === "dm" ? "admin-dm" : "general"}</span>
+            <div className="w-px h-5 bg-white/10 mx-1 hidden sm:block" />
+            <span className="text-muted-foreground/40 text-xs truncate hidden sm:block">
+              {activeChannel === "dm" ? "Private messages with admin" : "Academy group chat — all members"}
+            </span>
+
+            <div className="ml-auto flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => setShowMembers(!showMembers)}
+                className={`p-1.5 rounded transition-colors ${showMembers ? "text-white bg-white/10" : "text-muted-foreground hover:text-white"}`}
+                data-testid="button-toggle-members"
+              >
+                <Users className="w-4 h-4" />
+              </button>
+              <button onClick={onClose} className="text-muted-foreground hover:text-white p-1.5 rounded transition-colors" data-testid="button-close-chat-x">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-1 min-h-0">
+            <div className="flex-1 flex flex-col min-w-0">
+              <div className="flex-1 overflow-y-auto px-4 py-2 min-h-0" data-testid="chat-messages-area">
+                {activeChannel === "dm" && !adminId && (
+                  <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                    <Mail className="w-10 h-10 mb-3 opacity-40" />
+                    <p className="text-sm font-mono">No admin conversation yet.</p>
+                    <p className="text-xs mt-1">An admin will reach out when needed.</p>
+                  </div>
+                )}
+                {currentMessages.length === 0 && (activeChannel === "general" || adminId) && (
+                  <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                    <MessageSquare className="w-10 h-10 mb-3 opacity-40" />
+                    <p className="text-sm font-mono">No messages yet</p>
+                    <p className="text-xs mt-1">Be the first to say something!</p>
+                  </div>
+                )}
+                {currentMessages.length > 0 && (
+                  <>
+                    <div className="mb-4 pt-2 pb-3 border-b border-primary/10">
+                      <p className="text-[11px] text-muted-foreground text-center font-mono">
+                        — {activeChannel === "dm" ? "PRIVATE CHANNEL" : "#GENERAL"} —
+                      </p>
+                    </div>
+                    {currentMessages.map((msg: any, index: number) => {
+                      const username = activeChannel === "dm" ? msg.senderUsername : msg.username;
+                      const role = activeChannel === "dm" ? msg.senderRole : msg.role;
+                      const isAdmin = role === "admin";
+                      const showHeader = shouldShowHeader(currentMessages, index);
+
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex gap-3 px-2 py-0.5 hover:bg-white/[0.02] rounded ${showHeader ? "mt-3 pt-1" : "mt-0"}`}
+                          data-testid={`chat-message-${msg.id}`}
+                        >
+                          {showHeader ? (
+                            <div className={`w-9 h-9 rounded-full ${isAdmin ? "bg-yellow-500/20" : getAvatarColor(username)} flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 text-white`}>
+                              {getInitials(username)}
+                            </div>
+                          ) : (
+                            <div className="w-9 shrink-0" />
+                          )}
+                          <div className="flex-1 min-w-0">
+                            {showHeader && (
+                              <div className="flex items-center gap-2 mb-0.5">
+                                <span className={`font-bold text-sm ${isAdmin ? "text-yellow-400" : "text-primary"}`}>
+                                  {username}
+                                </span>
+                                {isAdmin && (
+                                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-yellow-500/15 text-yellow-400 font-bold uppercase tracking-wider font-mono">ADMIN</span>
+                                )}
+                                <span className="text-[11px] text-muted-foreground font-mono">
+                                  {new Date(msg.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                </span>
+                              </div>
+                            )}
+                            <p className="text-white/80 text-sm leading-relaxed break-words">{msg.message}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+
+              <div className="px-4 pb-3 pt-2 shrink-0">
+                <div className="flex items-center bg-card/80 border border-primary/20 rounded-lg px-3">
+                  <input
+                    data-testid="input-chat-message"
+                    placeholder={activeChannel === "dm" ? "Message admin..." : "Message #general..."}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    className="flex-1 bg-transparent border-0 outline-none text-white text-sm py-3 px-2 placeholder:text-muted-foreground/50 font-mono"
+                    maxLength={1000}
+                  />
+                  <button
+                    data-testid="button-send-message"
+                    onClick={handleSend}
+                    disabled={!message.trim() || sendMessage_mut.isPending || sendDm.isPending}
+                    className="text-primary/50 hover:text-primary p-2 disabled:opacity-20 shrink-0 transition-colors"
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {showMembers && (
+              <div className="w-[200px] shrink-0 border-l border-primary/10 bg-card/30 overflow-y-auto p-3 hidden sm:block" data-testid="members-sidebar">
+                {adminMembers.length > 0 && (
+                  <div className="mb-4">
+                    <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">Admin — {adminMembers.length}</p>
+                    {adminMembers.map((m: any) => (
+                      <div key={m.id} className="flex items-center gap-2 px-1 py-1.5 rounded hover:bg-white/5 transition-colors" data-testid={`member-${m.id}`}>
+                        <div className="w-7 h-7 rounded-full bg-yellow-500/20 flex items-center justify-center text-[10px] font-bold text-yellow-400 relative">
+                          {getInitials(m.username)}
+                          <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-green-500 border-2 border-card" />
+                        </div>
+                        <span className="text-sm text-yellow-400 font-medium truncate">{m.username}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {roleOrder.map(role => {
+                  const roleMembers = membersByRole[role];
+                  if (!roleMembers || roleMembers.length === 0) return null;
+                  return (
+                    <div key={role} className="mb-4">
+                      <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">{role} — {roleMembers.length}</p>
+                      {roleMembers.map((m: any) => (
+                        <div key={m.id} className="flex items-center gap-2 px-1 py-1.5 rounded hover:bg-white/5 transition-colors" data-testid={`member-${m.id}`}>
+                          <div className={`w-7 h-7 rounded-full ${getAvatarColor(m.username)} flex items-center justify-center text-[10px] font-bold text-white relative`}>
+                            {getInitials(m.username)}
+                            <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-green-500 border-2 border-card" />
+                          </div>
+                          <span className={`text-sm font-medium truncate ${roleColors[role] || "text-white"}`}>{m.username}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>
