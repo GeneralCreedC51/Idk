@@ -222,7 +222,7 @@ export class DatabaseStorage implements IStorage {
     return messages.reverse();
   }
 
-  async createChatMessage(msg: { userId: string; username: string; role: string; message: string; imageUrl?: string | null; channelId?: string | null }): Promise<ChatMessage> {
+  async createChatMessage(msg: { userId: string; username: string; role: string; message: string; imageUrl?: string | null; channelId?: string | null; replyToId?: string | null; replyToUsername?: string | null }): Promise<ChatMessage> {
     const [created] = await db.insert(chatMessages).values({
       userId: msg.userId,
       username: msg.username,
@@ -230,6 +230,8 @@ export class DatabaseStorage implements IStorage {
       message: msg.message,
       imageUrl: msg.imageUrl || null,
       channelId: msg.channelId || null,
+      replyToId: msg.replyToId || null,
+      replyToUsername: msg.replyToUsername || null,
     }).returning();
     return created;
   }
@@ -290,7 +292,7 @@ export class DatabaseStorage implements IStorage {
     return msgs;
   }
 
-  async createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string; imageUrl?: string | null }): Promise<PrivateMessage> {
+  async createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string; imageUrl?: string | null; replyToId?: string | null; replyToUsername?: string | null }): Promise<PrivateMessage> {
     const [created] = await db.insert(privateMessages).values({
       senderId: msg.senderId,
       receiverId: msg.receiverId,
@@ -298,6 +300,8 @@ export class DatabaseStorage implements IStorage {
       senderRole: msg.senderRole,
       message: msg.message,
       imageUrl: msg.imageUrl || null,
+      replyToId: msg.replyToId || null,
+      replyToUsername: msg.replyToUsername || null,
     }).returning();
     return created;
   }

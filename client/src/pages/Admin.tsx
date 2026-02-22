@@ -1,10 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Terminal, Users, DollarSign, Send, LogOut, Check, X, ShieldAlert, Plus, Clock, FolderGit2, Trash2, MessageSquare, Video, Phone, ExternalLink, CheckCircle, AlertCircle, Eye, Mail, ArrowLeft, Timer, Lock, Hash, Settings, ImageIcon } from "lucide-react";
+import { Terminal, Users, DollarSign, Send, LogOut, Check, X, ShieldAlert, Plus, Clock, FolderGit2, Trash2, MessageSquare, Video, Phone, ExternalLink, CheckCircle, AlertCircle, Eye, Mail, ArrowLeft, Timer, Lock, Hash, Settings, ImageIcon, Reply, Copy } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { ObjectUploader } from "@/components/ObjectUploader";

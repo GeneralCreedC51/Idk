@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Lock, CreditCard, CheckCircle, Clock, User, Users, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut, Send, X, ExternalLink, Phone, Mail, Timer, ArrowLeft, Plus, Hash, ImageIcon } from "lucide-react";
+import { Lock, CreditCard, CheckCircle, Clock, User, Users, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut, Send, X, ExternalLink, Phone, Mail, Timer, ArrowLeft, Plus, Hash, ImageIcon, Reply, Copy } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useToast } from "@/hooks/use-toast";
 import { ObjectUploader } from "@/components/ObjectUploader";
