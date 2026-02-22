@@ -3,11 +3,11 @@ import {
   type ScheduleItem, type InsertScheduleItem,
   type Assignment, type InsertAssignment,
   type Notice, type InsertNotice,
-  type ChatMessage, type Channel, type PrivateMessage,
-  users, scheduleItems, assignments, notices, chatMessages, channels, privateMessages 
+  type ChatMessage, type Channel, type PrivateMessage, type TextChannel,
+  users, scheduleItems, assignments, notices, chatMessages, channels, privateMessages, textChannels 
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, or } from "drizzle-orm";
+import { eq, desc, and, or, isNull } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -36,8 +36,14 @@ export interface IStorage {
   createNotice(item: InsertNotice): Promise<Notice>;
   deleteNotice(id: string): Promise<void>;
 
-  getChatMessages(limit?: number): Promise<ChatMessage[]>;
-  createChatMessage(msg: { userId: string; username: string; role: string; message: string }): Promise<ChatMessage>;
+  getChatMessages(limit?: number, channelId?: string | null): Promise<ChatMessage[]>;
+  createChatMessage(msg: { userId: string; username: string; role: string; message: string; channelId?: string | null }): Promise<ChatMessage>;
+  deleteChatMessage(id: string): Promise<void>;
+
+  getTextChannels(): Promise<TextChannel[]>;
+  createTextChannel(channel: { name: string; visibility: string; allowedRoles?: string[]; allowedUserIds?: string[] }): Promise<TextChannel>;
+  updateTextChannel(id: string, data: Partial<{ name: string; visibility: string; allowedRoles: string[]; allowedUserIds: string[] }>): Promise<TextChannel>;
+  deleteTextChannel(id: string): Promise<void>;
 
   getChannels(): Promise<Channel[]>;
   createChannel(channel: { name: string; type: string; url: string }): Promise<Channel>;
@@ -198,14 +204,43 @@ export class DatabaseStorage implements IStorage {
     await db.delete(notices).where(eq(notices.id, id));
   }
 
-  async getChatMessages(limit: number = 100): Promise<ChatMessage[]> {
-    const messages = await db.select().from(chatMessages).orderBy(desc(chatMessages.createdAt)).limit(limit);
+  async getChatMessages(limit: number = 100, channelId?: string | null): Promise<ChatMessage[]> {
+    const condition = channelId ? eq(chatMessages.channelId, channelId) : isNull(chatMessages.channelId);
+    const messages = await db.select().from(chatMessages).where(condition).orderBy(desc(chatMessages.createdAt)).limit(limit);
     return messages.reverse();
   }
 
-  async createChatMessage(msg: { userId: string; username: string; role: string; message: string }): Promise<ChatMessage> {
+  async createChatMessage(msg: { userId: string; username: string; role: string; message: string; channelId?: string | null }): Promise<ChatMessage> {
     const [created] = await db.insert(chatMessages).values(msg).returning();
     return created;
+  }
+
+  async deleteChatMessage(id: string): Promise<void> {
+    await db.delete(chatMessages).where(eq(chatMessages.id, id));
+  }
+
+  async getTextChannels(): Promise<TextChannel[]> {
+    return db.select().from(textChannels).orderBy(textChannels.createdAt);
+  }
+
+  async createTextChannel(channel: { name: string; visibility: string; allowedRoles?: string[]; allowedUserIds?: string[] }): Promise<TextChannel> {
+    const [created] = await db.insert(textChannels).values({
+      name: channel.name,
+      visibility: channel.visibility,
+      allowedRoles: channel.allowedRoles || [],
+      allowedUserIds: channel.allowedUserIds || [],
+    }).returning();
+    return created;
+  }
+
+  async updateTextChannel(id: string, data: Partial<{ name: string; visibility: string; allowedRoles: string[]; allowedUserIds: string[] }>): Promise<TextChannel> {
+    const [updated] = await db.update(textChannels).set(data).where(eq(textChannels.id, id)).returning();
+    return updated;
+  }
+
+  async deleteTextChannel(id: string): Promise<void> {
+    await db.delete(chatMessages).where(eq(chatMessages.channelId, id));
+    await db.delete(textChannels).where(eq(textChannels.id, id));
   }
 
   async getChannels(): Promise<Channel[]> {

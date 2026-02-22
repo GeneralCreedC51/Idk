@@ -46,12 +46,22 @@ export const notices = pgTable("notices", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const textChannels = pgTable("text_channels", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  visibility: text("visibility").notNull().default("public"),
+  allowedRoles: text("allowed_roles").array().default(sql`'{}'::text[]`),
+  allowedUserIds: text("allowed_user_ids").array().default(sql`'{}'::text[]`),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const chatMessages = pgTable("chat_messages", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
   username: text("username").notNull(),
   role: text("role").notNull().default("student"),
   message: text("message").notNull(),
+  channelId: varchar("channel_id"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -122,6 +132,14 @@ export const insertNoticeSchema = createInsertSchema(notices).pick({
 
 export const insertChatMessageSchema = z.object({
   message: z.string().min(1).max(1000),
+  channelId: z.string().optional(),
+});
+
+export const insertTextChannelSchema = z.object({
+  name: z.string().min(1).max(100),
+  visibility: z.enum(["public", "private"]),
+  allowedRoles: z.array(z.string()).optional(),
+  allowedUserIds: z.array(z.string()).optional(),
 });
 
 export const insertChannelSchema = z.object({
@@ -146,3 +164,4 @@ export type InsertNotice = z.infer<typeof insertNoticeSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type Channel = typeof channels.$inferSelect;
 export type PrivateMessage = typeof privateMessages.$inferSelect;
+export type TextChannel = typeof textChannels.$inferSelect;
