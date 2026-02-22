@@ -1,4 +1,4 @@
-import { Switch, Route, Link } from "wouter";
+import { Switch, Route, Link, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -9,8 +9,17 @@ import AuthPage from "@/pages/Auth";
 import Portal from "@/pages/Portal";
 import AdminPage from "@/pages/Admin";
 import NotFound from "@/pages/not-found";
+import { useEffect } from "react";
 
 function Router() {
+  const [location] = useLocation();
+
+  useEffect(() => {
+    if (location !== "/") {
+      localStorage.setItem("last_path", location);
+    }
+  }, [location]);
+
   return (
     <Switch>
       <Route path="/" component={Home} />
@@ -23,6 +32,13 @@ function Router() {
 }
 
 function App() {
+  useEffect(() => {
+    const lastPath = localStorage.getItem("last_path");
+    if (lastPath && window.location.pathname === "/") {
+      window.location.pathname = lastPath;
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
