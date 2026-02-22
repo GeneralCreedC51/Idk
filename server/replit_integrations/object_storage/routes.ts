@@ -72,9 +72,7 @@ export function registerObjectStorageRoutes(app: Express): void {
    */
   app.get("/objects/*", async (req, res) => {
     try {
-      // The path-to-regexp version in Replit environment might not support named wildcards
-      // effectively. We can use the raw path from the request.
-      const fullPath = req.path;
+      const fullPath = req.params[0];
       const objectFile = await objectStorageService.getObjectEntityFile(fullPath);
       await objectStorageService.downloadObject(objectFile, res);
     } catch (error) {
