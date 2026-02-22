@@ -7,16 +7,9 @@ import { Link } from "wouter";
 import {
   Cpu, Bot, Gamepad2, Wrench, Trophy, Network,
   UserPlus, ShieldCheck, CreditCard, Rocket,
-  CheckCircle2, Quote, ChevronDown, ChevronUp,
+  CheckCircle2, ChevronDown, ChevronUp,
   Mail, MapPin
 } from "lucide-react";
-
-const stats = [
-  { value: "50+", label: "STUDENTS TRAINED" },
-  { value: "200+", label: "PROJECTS BUILT" },
-  { value: "1000+", label: "HOURS OF CONTENT" },
-  { value: "95%", label: "COMPLETION RATE" },
-];
 
 const steps = [
   { icon: UserPlus, title: "CREATE ACCOUNT", desc: "Register and set up your profile" },
@@ -43,23 +36,6 @@ const pricingFeatures = [
   "Parent progress dashboard",
 ];
 
-const testimonials = [
-  {
-    quote: "TCA completely changed how I see technology. I built my first game in just two weeks and now I'm learning AI. The instructors make everything click.",
-    name: "Marcus J.",
-    role: "Student",
-  },
-  {
-    quote: "My daughter went from barely knowing how to use a computer to building her own websites. The progress reports keep me in the loop every step of the way.",
-    name: "Sarah T.",
-    role: "Parent",
-  },
-  {
-    quote: "The hands-on projects are what set TCA apart. I've built robots, coded apps, and even won a STEM competition. This place is next level.",
-    name: "Aiden K.",
-    role: "Student",
-  },
-];
 
 const faqs = [
   {
@@ -137,24 +113,6 @@ export default function Home() {
               title="Network Security"
               description="Cybersecurity fundamentals. Penetration testing and system hardening basics."
             />
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Counter Section */}
-      <section className="py-20 bg-background border-y border-primary/20">
-        <div className="container mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
-            {stats.map((stat) => (
-              <div key={stat.label} className="text-center" data-testid={`stat-${stat.label.toLowerCase().replace(/\s+/g, "-")}`}>
-                <div className="text-4xl md:text-6xl font-display font-black text-primary text-glow mb-2">
-                  {stat.value}
-                </div>
-                <div className="text-xs md:text-sm font-mono text-muted-foreground tracking-widest">
-                  {stat.label}
-                </div>
-              </div>
-            ))}
           </div>
         </div>
       </section>
@@ -256,35 +214,6 @@ export default function Home() {
                 </Link>
               </CardContent>
             </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials Section */}
-      <section className="py-24 bg-card border-y border-primary/20">
-        <div className="container mx-auto px-6">
-          <div className="mb-16 text-center max-w-2xl mx-auto">
-            <h2 className="text-4xl font-display font-bold mb-4 text-white">SYSTEM REVIEWS</h2>
-            <p className="text-muted-foreground font-mono">
-              Hear from students and parents in the TCA network.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-            {testimonials.map((t, i) => (
-              <Card key={i} className="bg-background/50 border-primary/10 hover:border-primary/30 transition-colors" data-testid={`testimonial-${i}`}>
-                <CardContent className="pt-6">
-                  <Quote className="w-8 h-8 text-primary/30 mb-4" />
-                  <p className="font-mono text-sm text-muted-foreground leading-relaxed mb-6">
-                    "{t.quote}"
-                  </p>
-                  <div className="border-t border-primary/10 pt-4">
-                    <p className="font-display font-bold text-white text-sm">{t.name}</p>
-                    <p className="font-mono text-xs text-primary">{t.role}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
           </div>
         </div>
       </section>
