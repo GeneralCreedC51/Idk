@@ -412,6 +412,8 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
     refetchInterval: 3000,
   });
 
+  const { getUploadParameters } = useUpload();
+
   const sendMessage = useMutation({
     mutationFn: (data: { message: string; imageUrl?: string }) => apiRequest("/api/private-messages", {
       method: "POST",
@@ -494,22 +496,27 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
                   ) : (
                     <div className="w-9 shrink-0" />
                   )}
-                  <div className="flex-1 min-w-0">
-                    {showHeader && (
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <span className={`font-bold text-sm ${isAdmin ? "text-yellow-400" : "text-green-400"}`}>
-                          {msg.senderUsername}
-                        </span>
-                        {isAdmin && (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded border border-yellow-500/30 bg-yellow-500/10 text-yellow-400 font-bold uppercase tracking-wider">ADMIN</span>
-                        )}
-                        <span className="text-[11px] text-green-500/30">
-                          {new Date(msg.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </span>
-                      </div>
-                    )}
-                    <p className="text-green-100/80 text-sm leading-relaxed break-words">{msg.message}</p>
-                  </div>
+                        <div className="flex-1 min-w-0">
+                          {showHeader && (
+                            <div className="flex items-center gap-2 mb-0.5">
+                              <span className={`font-bold text-sm ${isAdmin ? "text-yellow-400" : "text-green-400"}`}>
+                                {msg.senderUsername}
+                              </span>
+                              {isAdmin && (
+                                <span className="text-[9px] px-1.5 py-0.5 rounded border border-yellow-500/30 bg-yellow-500/10 text-yellow-400 font-bold uppercase tracking-wider">ADMIN</span>
+                              )}
+                              <span className="text-[11px] text-green-500/30">
+                                {new Date(msg.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                              </span>
+                            </div>
+                          )}
+                          <p className="text-green-100/80 text-sm leading-relaxed break-words">{msg.message}</p>
+                          {msg.imageUrl && (
+                            <div className="mt-2 rounded-lg overflow-hidden border border-green-500/10 max-w-sm">
+                              <img src={msg.imageUrl} alt="Uploaded" className="w-full h-auto object-cover" />
+                            </div>
+                          )}
+                        </div>
                 </div>
               );
             })}
@@ -832,6 +839,7 @@ function AdminChatTab() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
+  const { getUploadParameters } = useUpload();
   const [showMembers, setShowMembers] = useState(true);
   const [roleEditId, setRoleEditId] = useState<string | null>(null);
   const [activeTextChannel, setActiveTextChannel] = useState<string | null>(() => {
@@ -883,9 +891,9 @@ function AdminChatTab() {
   const voiceChannels = activeChannels.filter((c: any) => c.type === "voice");
 
   const sendMessage = useMutation({
-    mutationFn: (msg: string) => apiRequest("/api/chat", {
+    mutationFn: (data: { message: string; imageUrl?: string }) => apiRequest("/api/chat", {
       method: "POST",
-      body: JSON.stringify({ message: msg, channelId: activeTextChannel }),
+      body: JSON.stringify({ ...data, channelId: activeTextChannel }),
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["chat-messages", activeTextChannel] });
@@ -939,9 +947,9 @@ function AdminChatTab() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const handleSend = () => {
-    if (!message.trim()) return;
-    sendMessage.mutate(message.trim());
+  const handleSend = (imageUrl?: string) => {
+    if (!message.trim() && !imageUrl) return;
+    sendMessage.mutate({ message: message.trim() || "Sent an image", imageUrl });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
