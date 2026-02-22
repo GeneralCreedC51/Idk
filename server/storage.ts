@@ -49,6 +49,8 @@ export interface IStorage {
   markMessagesRead(receiverId: string, senderId: string): Promise<void>;
   getUnreadCount(userId: string): Promise<number>;
   getConversationList(userId: string): Promise<{ partnerId: string; partnerUsername: string; lastMessage: string; lastAt: Date | null; unread: number }[]>;
+  updateUserChatRole(id: string, chatRole: string): Promise<User>;
+  getChatMembers(): Promise<{ id: string; username: string; role: string; chatRole: string | null; status: string }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -279,6 +281,24 @@ export class DatabaseStorage implements IStorage {
     }
 
     return Array.from(convMap.values());
+  }
+
+  async updateUserChatRole(id: string, chatRole: string): Promise<User> {
+    const [user] = await db.update(users).set({ chatRole }).where(eq(users.id, id)).returning();
+    return user;
+  }
+
+  async getChatMembers(): Promise<{ id: string; username: string; role: string; chatRole: string | null; status: string }[]> {
+    const allUsers = await db.select({
+      id: users.id,
+      username: users.username,
+      role: users.role,
+      chatRole: users.chatRole,
+      status: users.status,
+    }).from(users).where(
+      or(eq(users.role, "admin"), eq(users.status, "active"))
+    );
+    return allUsers;
   }
 }
 

@@ -456,5 +456,31 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/chat-members", requireAuth, async (req: Request, res: Response) => {
+    try {
+      const members = await storage.getChatMembers();
+      res.json(members);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get members" });
+    }
+  });
+
+  app.patch("/api/admin/users/:id/chat-role", requireAuth, requireAdmin, async (req: Request, res: Response) => {
+    try {
+      const { chatRole } = req.body;
+      if (!chatRole || typeof chatRole !== "string") {
+        return res.status(400).json({ message: "chatRole is required" });
+      }
+      const validRoles = ["Cadet", "Senior Cadet", "Instructor", "Mentor", "Moderator", "VIP"];
+      if (!validRoles.includes(chatRole)) {
+        return res.status(400).json({ message: "Invalid role" });
+      }
+      const user = await storage.updateUserChatRole(req.params.id, chatRole);
+      res.json(user);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update role" });
+    }
+  });
+
   return httpServer;
 }

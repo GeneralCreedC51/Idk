@@ -23,6 +23,7 @@ export const users = pgTable("users", {
   parentContact: text("parent_contact"),
   childName: text("child_name"),
   childAge: integer("child_age"),
+  chatRole: text("chat_role").default("Cadet"),
 });
 
 export const scheduleItems = pgTable("schedule_items", {
