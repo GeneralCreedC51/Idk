@@ -802,51 +802,100 @@ function AdminChatTab() {
     }
   };
 
-  return (
-    <div className="flex flex-col h-full">
-      <h2 className="text-sm md:text-lg border-b border-green-500/30 pb-2 mb-4 flex items-center gap-2">
-        <MessageSquare className="w-4 h-4" /> GROUP_CHAT_MONITOR
-      </h2>
+  const getInitials = (name: string) => name.slice(0, 2).toUpperCase();
+  const getAvatarColor = (name: string) => {
+    const colors = ["bg-indigo-500", "bg-green-500", "bg-yellow-500", "bg-red-500", "bg-pink-500", "bg-purple-500", "bg-blue-500", "bg-teal-500"];
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    return colors[Math.abs(hash) % colors.length];
+  };
 
-      <div className="flex-1 overflow-y-auto space-y-3 min-h-0 mb-4" style={{ maxHeight: "calc(100vh - 250px)" }}>
+  const shouldShowHeader = (index: number) => {
+    if (index === 0) return true;
+    const prev = messages[index - 1];
+    const curr = messages[index];
+    if (prev.userId !== curr.userId) return true;
+    return new Date(curr.createdAt).getTime() - new Date(prev.createdAt).getTime() > 5 * 60 * 1000;
+  };
+
+  return (
+    <div className="flex flex-col h-full rounded-lg overflow-hidden border border-[#1e1f22]" style={{ maxHeight: "calc(100vh - 130px)" }}>
+      <div className="h-11 px-4 flex items-center gap-3 bg-[#313338] border-b border-[#1e1f22] shrink-0">
+        <span className="text-[#949ba4] text-lg font-bold">#</span>
+        <span className="text-white font-bold text-sm">general</span>
+        <div className="w-px h-5 bg-[#3f4147] mx-1" />
+        <span className="text-[#949ba4] text-xs truncate">Group chat for the entire academy</span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto bg-[#313338] px-4 py-2 min-h-0">
+        <div className="mb-6 pt-4">
+          <div className="w-16 h-16 rounded-full bg-[#5865f2] flex items-center justify-center mb-3">
+            <MessageSquare className="w-8 h-8 text-white" />
+          </div>
+          <h3 className="text-2xl font-bold text-white mb-1">Welcome to #general!</h3>
+          <p className="text-[#949ba4] text-sm">This is the start of the group chat. All students and admins can talk here.</p>
+          <div className="border-b border-[#3f4147] mt-4" />
+        </div>
+
         {messages.length === 0 && (
-          <div className="text-green-500/30 text-center py-8">NO MESSAGES YET</div>
+          <div className="text-center text-[#949ba4] text-sm py-8">No messages yet.</div>
         )}
-        {messages.map((msg: any) => {
+        {messages.map((msg: any, index: number) => {
           const isAdmin = msg.role === "admin";
+          const showHeader = shouldShowHeader(index);
           return (
-            <div key={msg.id} className={`p-2 border ${isAdmin ? "border-yellow-500/30 bg-yellow-900/10" : "border-green-500/20 bg-black/40"}`}>
-              <div className="flex items-center gap-2 mb-1">
-                <span className={`text-xs font-bold ${isAdmin ? "text-yellow-400" : "text-green-400"}`}>
-                  {isAdmin ? "[ADMIN]" : "[STUDENT]"} {msg.username}
-                </span>
-                <span className="text-[10px] text-green-500/30">
-                  {new Date(msg.createdAt).toLocaleString()}
-                </span>
+            <div
+              key={msg.id}
+              className={`flex gap-4 hover:bg-[#2e3035] rounded px-1 ${showHeader ? "mt-4 pt-1" : "mt-0.5"}`}
+              data-testid={`admin-chat-msg-${msg.id}`}
+            >
+              {showHeader ? (
+                <div className={`w-10 h-10 rounded-full ${getAvatarColor(msg.username)} flex items-center justify-center text-white text-xs font-bold shrink-0 mt-0.5`}>
+                  {getInitials(msg.username)}
+                </div>
+              ) : (
+                <div className="w-10 shrink-0" />
+              )}
+              <div className="flex-1 min-w-0">
+                {showHeader && (
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className={`font-medium text-sm ${isAdmin ? "text-[#f0b132]" : "text-[#f2f3f5]"}`}>
+                      {msg.username}
+                    </span>
+                    {isAdmin && (
+                      <span className="text-[10px] px-1 py-0.5 rounded bg-[#5865f2] text-white font-bold uppercase">Admin</span>
+                    )}
+                    <span className="text-[11px] text-[#949ba4]">
+                      {new Date(msg.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })} at {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  </div>
+                )}
+                <p className="text-[#dbdee1] text-sm leading-relaxed break-words">{msg.message}</p>
               </div>
-              <div className="text-sm">{msg.message}</div>
             </div>
           );
         })}
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="flex gap-2 border-t border-green-500/30 pt-4 shrink-0">
-        <Input
-          placeholder="Type admin message..."
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          onKeyDown={handleKeyDown}
-          className="bg-black border-green-500/30 text-green-500 placeholder:text-green-500/30 flex-1"
-          maxLength={1000}
-        />
-        <Button
-          className="bg-green-600 hover:bg-green-500 text-black font-bold"
-          onClick={handleSend}
-          disabled={!message.trim() || sendMessage.isPending}
-        >
-          <Send className="w-4 h-4 mr-1" /> SEND
-        </Button>
+      <div className="px-4 pb-3 pt-1 bg-[#313338] shrink-0">
+        <div className="flex items-center gap-0 bg-[#383a40] rounded-lg px-4">
+          <input
+            placeholder="Message #general"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={handleKeyDown}
+            className="flex-1 bg-transparent border-0 outline-none text-[#dbdee1] text-sm py-3 px-2 placeholder:text-[#6d6f78]"
+            maxLength={1000}
+          />
+          <button
+            onClick={handleSend}
+            disabled={!message.trim() || sendMessage.isPending}
+            className="text-[#b5bac1] hover:text-white p-2 disabled:opacity-30 shrink-0"
+          >
+            <Send className="w-5 h-5" />
+          </button>
+        </div>
       </div>
     </div>
   );
