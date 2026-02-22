@@ -336,6 +336,21 @@ export async function registerRoutes(
   // Chat messages
   app.get("/api/chat", requireActive, async (req: Request, res: Response) => {
     const channelId = req.query.channelId as string | undefined;
+
+    if (channelId) {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) return res.status(401).json({ message: "User not found" });
+      const allTextChannels = await storage.getTextChannels();
+      const channel = allTextChannels.find(c => c.id === channelId);
+      if (channel && channel.visibility === "private" && user.role !== "admin") {
+        const hasRoleAccess = channel.allowedRoles?.includes(user.chatRole || "Cadet");
+        const hasUserAccess = channel.allowedUserIds?.includes(user.id);
+        if (!hasRoleAccess && !hasUserAccess) {
+          return res.status(403).json({ message: "You don't have access to this channel" });
+        }
+      }
+    }
+
     const messages = await storage.getChatMessages(200, channelId || null);
     res.json(messages);
   });

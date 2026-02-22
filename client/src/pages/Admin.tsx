@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Terminal, Users, DollarSign, Send, LogOut, Check, X, ShieldAlert, Plus, Clock, FolderGit2, Trash2, MessageSquare, Video, Phone, ExternalLink, CheckCircle, AlertCircle, Eye, Mail, ArrowLeft, Timer } from "lucide-react";
+import { Terminal, Users, DollarSign, Send, LogOut, Check, X, ShieldAlert, Plus, Clock, FolderGit2, Trash2, MessageSquare, Video, Phone, ExternalLink, CheckCircle, AlertCircle, Eye, Mail, ArrowLeft, Timer, Lock, Hash, Settings } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 
@@ -809,11 +809,16 @@ function AdminChatTab() {
   const [message, setMessage] = useState("");
   const [showMembers, setShowMembers] = useState(true);
   const [roleEditId, setRoleEditId] = useState<string | null>(null);
+  const [activeTextChannel, setActiveTextChannel] = useState<string | null>(null);
+  const [showCreateChannel, setShowCreateChannel] = useState(false);
+  const [newChannelName, setNewChannelName] = useState("");
+  const [newChannelVisibility, setNewChannelVisibility] = useState<"public" | "private">("public");
+  const [newChannelRoles, setNewChannelRoles] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { data: messages = [] } = useQuery({
-    queryKey: ["chat-messages"],
-    queryFn: () => apiRequest("/api/chat"),
+    queryKey: ["chat-messages", activeTextChannel],
+    queryFn: () => apiRequest(`/api/chat${activeTextChannel ? `?channelId=${activeTextChannel}` : ""}`),
     refetchInterval: 3000,
   });
 
@@ -821,6 +826,15 @@ function AdminChatTab() {
     queryKey: ["channels"],
     queryFn: () => apiRequest("/api/channels"),
   });
+
+  const { data: textChannels = [] } = useQuery({
+    queryKey: ["text-channels"],
+    queryFn: () => apiRequest("/api/text-channels"),
+  });
+
+  const activeChannelName = activeTextChannel
+    ? (textChannels as any[]).find((c: any) => c.id === activeTextChannel)?.name || "channel"
+    : "general";
 
   const { data: members = [] } = useQuery({
     queryKey: ["chat-members"],
@@ -833,10 +847,42 @@ function AdminChatTab() {
   const voiceChannels = activeChannels.filter((c: any) => c.type === "voice");
 
   const sendMessage = useMutation({
-    mutationFn: (msg: string) => apiRequest("/api/chat", { method: "POST", body: JSON.stringify({ message: msg }) }),
+    mutationFn: (msg: string) => apiRequest("/api/chat", {
+      method: "POST",
+      body: JSON.stringify({ message: msg, channelId: activeTextChannel }),
+    }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["chat-messages"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-messages", activeTextChannel] });
       setMessage("");
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const deleteMessage = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/chat/${id}`, { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["chat-messages", activeTextChannel] }),
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const createTextChannel = useMutation({
+    mutationFn: (data: any) => apiRequest("/api/text-channels", { method: "POST", body: JSON.stringify(data) }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["text-channels"] });
+      setShowCreateChannel(false);
+      setNewChannelName("");
+      setNewChannelVisibility("public");
+      setNewChannelRoles([]);
+      toast({ title: "Channel Created" });
+    },
+    onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const deleteTextChannel = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/text-channels/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["text-channels"] });
+      if (activeTextChannel) setActiveTextChannel(null);
+      toast({ title: "Channel Deleted" });
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
@@ -866,6 +912,15 @@ function AdminChatTab() {
       e.preventDefault();
       handleSend();
     }
+  };
+
+  const handleCreateChannel = () => {
+    if (!newChannelName.trim()) return;
+    createTextChannel.mutate({
+      name: newChannelName.trim().toLowerCase().replace(/\s+/g, "-"),
+      visibility: newChannelVisibility,
+      allowedRoles: newChannelVisibility === "private" ? newChannelRoles : [],
+    });
   };
 
   const getInitials = (name: string) => name.slice(0, 2).toUpperCase();
@@ -907,11 +962,90 @@ function AdminChatTab() {
 
         <div className="flex-1 overflow-y-auto p-2 space-y-3">
           <div>
-            <p className="text-[9px] font-bold text-green-500/40 uppercase tracking-widest px-1 mb-1">TEXT CHANNELS</p>
-            <div className="flex items-center gap-2 px-2 py-1.5 rounded bg-green-500/15 text-green-400 text-sm">
-              <span className="text-base opacity-60">#</span>
-              <span className="truncate">general</span>
+            <div className="flex items-center justify-between px-1 mb-1">
+              <p className="text-[9px] font-bold text-green-500/40 uppercase tracking-widest">TEXT CHANNELS</p>
+              <button onClick={() => setShowCreateChannel(!showCreateChannel)} className="text-green-500/40 hover:text-green-400 transition-colors" data-testid="button-create-text-channel">
+                <Plus className="w-3 h-3" />
+              </button>
             </div>
+            <button
+              onClick={() => setActiveTextChannel(null)}
+              className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors ${!activeTextChannel ? "bg-green-500/15 text-green-400" : "text-green-500/60 hover:text-green-400 hover:bg-green-500/10"}`}
+              data-testid="admin-channel-general"
+            >
+              <Hash className="w-3.5 h-3.5 opacity-60" />
+              <span className="truncate">general</span>
+            </button>
+            {(textChannels as any[]).map((ch: any) => (
+              <div key={ch.id} className="group flex items-center">
+                <button
+                  onClick={() => setActiveTextChannel(ch.id)}
+                  className={`flex-1 flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors ${activeTextChannel === ch.id ? "bg-green-500/15 text-green-400" : "text-green-500/60 hover:text-green-400 hover:bg-green-500/10"}`}
+                  data-testid={`admin-text-channel-${ch.id}`}
+                >
+                  {ch.visibility === "private" ? <Lock className="w-3.5 h-3.5 opacity-60" /> : <Hash className="w-3.5 h-3.5 opacity-60" />}
+                  <span className="truncate">{ch.name}</span>
+                </button>
+                <button
+                  onClick={() => deleteTextChannel.mutate(ch.id)}
+                  className="opacity-0 group-hover:opacity-100 text-red-500/60 hover:text-red-400 p-1 transition-opacity"
+                  data-testid={`delete-text-channel-${ch.id}`}
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+            {showCreateChannel && (
+              <div className="mt-2 p-2 bg-black/60 border border-green-500/20 rounded space-y-2">
+                <input
+                  data-testid="input-new-channel-name"
+                  placeholder="channel-name"
+                  value={newChannelName}
+                  onChange={(e) => setNewChannelName(e.target.value)}
+                  className="w-full bg-black border border-green-500/30 text-green-400 text-xs px-2 py-1.5 rounded outline-none focus:border-green-400 placeholder:text-green-500/25 font-mono"
+                />
+                <div className="flex gap-1">
+                  <button
+                    onClick={() => setNewChannelVisibility("public")}
+                    className={`flex-1 text-[9px] px-2 py-1 rounded border ${newChannelVisibility === "public" ? "border-green-500/40 bg-green-500/15 text-green-400" : "border-green-500/20 text-green-500/40"}`}
+                    data-testid="channel-visibility-public"
+                  >
+                    PUBLIC
+                  </button>
+                  <button
+                    onClick={() => setNewChannelVisibility("private")}
+                    className={`flex-1 text-[9px] px-2 py-1 rounded border ${newChannelVisibility === "private" ? "border-yellow-500/40 bg-yellow-500/15 text-yellow-400" : "border-green-500/20 text-green-500/40"}`}
+                    data-testid="channel-visibility-private"
+                  >
+                    PRIVATE
+                  </button>
+                </div>
+                {newChannelVisibility === "private" && (
+                  <div className="space-y-1">
+                    <p className="text-[9px] text-green-500/40 uppercase">ALLOWED ROLES</p>
+                    {["Cadet", "Senior Cadet", "Instructor", "Mentor", "Moderator", "VIP"].map(r => (
+                      <label key={r} className="flex items-center gap-1.5 text-[10px] text-green-500/60 cursor-pointer hover:text-green-400">
+                        <input
+                          type="checkbox"
+                          checked={newChannelRoles.includes(r)}
+                          onChange={(e) => setNewChannelRoles(e.target.checked ? [...newChannelRoles, r] : newChannelRoles.filter(x => x !== r))}
+                          className="accent-green-500"
+                        />
+                        {r}
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <button
+                  onClick={handleCreateChannel}
+                  disabled={!newChannelName.trim()}
+                  className="w-full text-[10px] py-1.5 rounded bg-green-500/20 text-green-400 hover:bg-green-500/30 disabled:opacity-30 transition-colors"
+                  data-testid="button-confirm-create-channel"
+                >
+                  CREATE
+                </button>
+              </div>
+            )}
           </div>
 
           {videoChannels.length > 0 && (
@@ -959,10 +1093,16 @@ function AdminChatTab() {
 
       <div className="flex-1 flex flex-col min-w-0">
         <div className="h-10 px-4 flex items-center gap-3 border-b border-green-500/30 bg-black/40 shrink-0">
-          <span className="text-green-500/60 text-lg font-bold">#</span>
-          <span className="text-green-400 font-bold text-sm tracking-wide">GENERAL</span>
+          {activeTextChannel && (textChannels as any[]).find((c: any) => c.id === activeTextChannel)?.visibility === "private" ? (
+            <Lock className="w-4 h-4 text-yellow-500/60" />
+          ) : (
+            <span className="text-green-500/60 text-lg font-bold">#</span>
+          )}
+          <span className="text-green-400 font-bold text-sm tracking-wide uppercase">{activeChannelName}</span>
           <div className="w-px h-5 bg-green-500/20 mx-1 hidden sm:block" />
-          <span className="text-green-500/40 text-xs truncate hidden sm:block">Group chat monitor — all academy members</span>
+          <span className="text-green-500/40 text-xs truncate hidden sm:block">
+            {activeTextChannel ? ((textChannels as any[]).find((c: any) => c.id === activeTextChannel)?.visibility === "private" ? "Restricted channel" : "Public channel") : "Group chat monitor — all academy members"}
+          </span>
           <div className="ml-auto flex items-center gap-2">
             <span className="text-[10px] text-green-500/30 hidden sm:block">{messages.length} MSG{messages.length !== 1 ? "S" : ""}</span>
             <button
@@ -987,7 +1127,7 @@ function AdminChatTab() {
               ) : (
                 <>
                   <div className="mb-4 pt-2 pb-3 border-b border-green-500/10">
-                    <p className="text-[11px] text-green-500/30 text-center">— BEGINNING OF #GENERAL —</p>
+                    <p className="text-[11px] text-green-500/30 text-center">— BEGINNING OF #{activeChannelName.toUpperCase()} —</p>
                   </div>
                   {messages.map((msg: any, index: number) => {
                     const isAdmin = msg.role === "admin";
@@ -995,7 +1135,7 @@ function AdminChatTab() {
                     return (
                       <div
                         key={msg.id}
-                        className={`flex gap-3 px-2 py-0.5 hover:bg-green-500/5 rounded ${showHeader ? "mt-3 pt-1" : "mt-0"}`}
+                        className={`group/msg flex gap-3 px-2 py-0.5 hover:bg-green-500/5 rounded relative ${showHeader ? "mt-3 pt-1" : "mt-0"}`}
                         data-testid={`admin-chat-msg-${msg.id}`}
                       >
                         {showHeader ? (
@@ -1021,6 +1161,13 @@ function AdminChatTab() {
                           )}
                           <p className="text-green-100/80 text-sm leading-relaxed break-words">{msg.message}</p>
                         </div>
+                        <button
+                          onClick={() => deleteMessage.mutate(msg.id)}
+                          className="absolute top-1 right-1 opacity-0 group-hover/msg:opacity-100 text-red-500/50 hover:text-red-400 p-1 rounded bg-black/60 transition-opacity"
+                          data-testid={`delete-msg-${msg.id}`}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
                       </div>
                     );
                   })}
@@ -1034,7 +1181,7 @@ function AdminChatTab() {
                 <span className="text-green-500/30 text-sm mr-1 shrink-0">{'>'}</span>
                 <input
                   data-testid="input-admin-chat"
-                  placeholder="Message #general as admin..."
+                  placeholder={`Message #${activeChannelName} as admin...`}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyDown={handleKeyDown}

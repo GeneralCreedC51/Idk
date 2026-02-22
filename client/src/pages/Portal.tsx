@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Lock, CreditCard, CheckCircle, Clock, User, Users, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut, Send, X, ExternalLink, Phone, Mail, Timer, ArrowLeft, Plus } from "lucide-react";
+import { Lock, CreditCard, CheckCircle, Clock, User, Users, ShieldCheck, Video, MessageSquare, FolderGit2, LogOut, Send, X, ExternalLink, Phone, Mail, Timer, ArrowLeft, Plus, Hash } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useToast } from "@/hooks/use-toast";
 
@@ -731,20 +731,28 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
-  const [activeChannel, setActiveChannel] = useState<"general" | "dm">("general");
+  const [activeChannel, setActiveChannel] = useState<string>("general");
   const [showMembers, setShowMembers] = useState(true);
   const [showLeftSidebar, setShowLeftSidebar] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const activeTextChannelId = activeChannel !== "general" && activeChannel !== "dm" ? activeChannel : null;
+
   const { data: messages = [] } = useQuery({
-    queryKey: ["chat-messages"],
-    queryFn: () => apiRequest("/api/chat"),
+    queryKey: ["chat-messages", activeTextChannelId],
+    queryFn: () => apiRequest(`/api/chat${activeTextChannelId ? `?channelId=${activeTextChannelId}` : ""}`),
     refetchInterval: 3000,
+    enabled: activeChannel !== "dm",
   });
 
   const { data: channelsList = [] } = useQuery({
     queryKey: ["channels"],
     queryFn: () => apiRequest("/api/channels"),
+  });
+
+  const { data: textChannels = [] } = useQuery({
+    queryKey: ["text-channels"],
+    queryFn: () => apiRequest("/api/text-channels"),
   });
 
   const { data: conversations = [] } = useQuery({
@@ -780,10 +788,17 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
   const videoChannels = activeChannels.filter((c: any) => c.type === "video");
   const voiceChannels = activeChannels.filter((c: any) => c.type === "voice");
 
+  const activeChannelName = activeTextChannelId
+    ? (textChannels as any[]).find((c: any) => c.id === activeTextChannelId)?.name || "channel"
+    : activeChannel === "dm" ? "admin-dm" : "general";
+
   const sendMessage_mut = useMutation({
-    mutationFn: (msg: string) => apiRequest("/api/chat", { method: "POST", body: JSON.stringify({ message: msg }) }),
+    mutationFn: (msg: string) => apiRequest("/api/chat", {
+      method: "POST",
+      body: JSON.stringify({ message: msg, channelId: activeTextChannelId }),
+    }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["chat-messages"] });
+      queryClient.invalidateQueries({ queryKey: ["chat-messages", activeTextChannelId] });
       setMessage("");
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
@@ -818,6 +833,8 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const isDm = activeChannel === "dm";
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -825,7 +842,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     }
   };
 
-  const currentMessages = activeChannel === "dm" ? dmMessages : messages;
+  const currentMessages = isDm ? dmMessages : messages;
 
   const getInitials = (name: string) => name.slice(0, 2).toUpperCase();
 
@@ -840,8 +857,8 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     if (index === 0) return true;
     const prev = msgs[index - 1];
     const curr = msgs[index];
-    const prevUser = activeChannel === "dm" ? prev.senderId : prev.userId;
-    const currUser = activeChannel === "dm" ? curr.senderId : curr.userId;
+    const prevUser = isDm ? prev.senderId : prev.userId;
+    const currUser = isDm ? curr.senderId : curr.userId;
     if (prevUser !== currUser) return true;
     const prevTime = new Date(prev.createdAt).getTime();
     const currTime = new Date(curr.createdAt).getTime();
@@ -888,9 +905,20 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
                 className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors ${activeChannel === "general" ? "bg-primary/15 text-white" : "text-muted-foreground hover:text-white hover:bg-white/5"}`}
                 data-testid="channel-general"
               >
-                <span className="text-base opacity-60">#</span>
+                <Hash className="w-3.5 h-3.5 opacity-60" />
                 <span className="truncate">general</span>
               </button>
+              {(textChannels as any[]).map((ch: any) => (
+                <button
+                  key={ch.id}
+                  onClick={() => setActiveChannel(ch.id)}
+                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm transition-colors ${activeChannel === ch.id ? "bg-primary/15 text-white" : "text-muted-foreground hover:text-white hover:bg-white/5"}`}
+                  data-testid={`text-channel-${ch.id}`}
+                >
+                  {ch.visibility === "private" ? <Lock className="w-3.5 h-3.5 opacity-60" /> : <Hash className="w-3.5 h-3.5 opacity-60" />}
+                  <span className="truncate">{ch.name}</span>
+                </button>
+              ))}
               {adminId && (
                 <button
                   onClick={() => setActiveChannel("dm")}
@@ -971,11 +999,15 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
               <MessageSquare className="w-4 h-4" />
             </button>
 
-            <span className="text-muted-foreground/60 text-lg">#</span>
-            <span className="text-white font-bold text-sm">{activeChannel === "dm" ? "admin-dm" : "general"}</span>
+            {activeTextChannelId && (textChannels as any[]).find((c: any) => c.id === activeTextChannelId)?.visibility === "private" ? (
+              <Lock className="w-4 h-4 text-yellow-500/60" />
+            ) : (
+              <span className="text-muted-foreground/60 text-lg">#</span>
+            )}
+            <span className="text-white font-bold text-sm">{activeChannelName}</span>
             <div className="w-px h-5 bg-white/10 mx-1 hidden sm:block" />
             <span className="text-muted-foreground/40 text-xs truncate hidden sm:block">
-              {activeChannel === "dm" ? "Private messages with admin" : "Academy group chat — all members"}
+              {isDm ? "Private messages with admin" : activeTextChannelId ? ((textChannels as any[]).find((c: any) => c.id === activeTextChannelId)?.visibility === "private" ? "Restricted channel" : "Public channel") : "Academy group chat — all members"}
             </span>
 
             <div className="ml-auto flex items-center gap-2 shrink-0">
@@ -995,14 +1027,14 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
           <div className="flex flex-1 min-h-0">
             <div className="flex-1 flex flex-col min-w-0">
               <div className="flex-1 overflow-y-auto px-4 py-2 min-h-0" data-testid="chat-messages-area">
-                {activeChannel === "dm" && !adminId && (
+                {isDm && !adminId && (
                   <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
                     <Mail className="w-10 h-10 mb-3 opacity-40" />
                     <p className="text-sm font-mono">No admin conversation yet.</p>
                     <p className="text-xs mt-1">An admin will reach out when needed.</p>
                   </div>
                 )}
-                {currentMessages.length === 0 && (activeChannel === "general" || adminId) && (
+                {currentMessages.length === 0 && !isDm && (
                   <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
                     <MessageSquare className="w-10 h-10 mb-3 opacity-40" />
                     <p className="text-sm font-mono">No messages yet</p>
@@ -1013,12 +1045,12 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
                   <>
                     <div className="mb-4 pt-2 pb-3 border-b border-primary/10">
                       <p className="text-[11px] text-muted-foreground text-center font-mono">
-                        — {activeChannel === "dm" ? "PRIVATE CHANNEL" : "#GENERAL"} —
+                        — {isDm ? "PRIVATE CHANNEL" : `#${activeChannelName.toUpperCase()}`} —
                       </p>
                     </div>
                     {currentMessages.map((msg: any, index: number) => {
-                      const username = activeChannel === "dm" ? msg.senderUsername : msg.username;
-                      const role = activeChannel === "dm" ? msg.senderRole : msg.role;
+                      const username = isDm ? msg.senderUsername : msg.username;
+                      const role = isDm ? msg.senderRole : msg.role;
                       const isAdmin = role === "admin";
                       const showHeader = shouldShowHeader(currentMessages, index);
 
@@ -1063,7 +1095,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
                 <div className="flex items-center bg-card/80 border border-primary/20 rounded-lg px-3">
                   <input
                     data-testid="input-chat-message"
-                    placeholder={activeChannel === "dm" ? "Message admin..." : "Message #general..."}
+                    placeholder={isDm ? "Message admin..." : `Message #${activeChannelName}...`}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     onKeyDown={handleKeyDown}
