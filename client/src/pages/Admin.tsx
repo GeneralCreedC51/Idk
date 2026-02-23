@@ -403,8 +403,10 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
-  const { getUploadParameters } = useUpload();
+  const { getUploadParameters, uploadFile } = useUpload();
+  const [replyTo, setReplyTo] = useState<{ id: string; username: string; message: string } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const { data: messages = [] } = useQuery({
     queryKey: ["private-messages", targetUser.id],
@@ -413,13 +415,14 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
   });
 
   const sendMessage = useMutation({
-    mutationFn: (data: { message: string; imageUrl?: string }) => apiRequest("/api/private-messages", {
+    mutationFn: (data: { message: string; imageUrl?: string; replyToId?: string; replyToUsername?: string }) => apiRequest("/api/private-messages", {
       method: "POST",
       body: JSON.stringify({ ...data, receiverId: targetUser.id }),
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["private-messages", targetUser.id] });
       setMessage("");
+      setReplyTo(null);
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
@@ -430,7 +433,8 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
 
   const handleSend = (imageUrl?: string) => {
     if (!message.trim() && !imageUrl) return;
-    sendMessage.mutate({ message: message.trim() || "Sent an image", imageUrl });
+    const replyData = replyTo ? { replyToId: replyTo.id, replyToUsername: replyTo.username } : {};
+    sendMessage.mutate({ message: message.trim() || "Sent an image", imageUrl, ...replyData });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -438,6 +442,37 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
       e.preventDefault();
       handleSend();
     }
+    if (e.key === "Escape" && replyTo) {
+      setReplyTo(null);
+    }
+  };
+
+  const handlePaste = async (e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith("image/")) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (!file) return;
+        const result = await uploadFile(file);
+        if (result?.objectPath) {
+          handleSend(result.objectPath);
+        }
+        return;
+      }
+    }
+  };
+
+  const handleReply = (msg: any) => {
+    setReplyTo({ id: msg.id, username: msg.senderUsername, message: msg.message });
+    inputRef.current?.focus();
+  };
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      toast({ title: "Copied", description: "Message copied to clipboard" });
+    });
   };
 
   const getInitials = (name: string) => name.slice(0, 2).toUpperCase();
@@ -484,7 +519,7 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
               return (
                 <div
                   key={msg.id}
-                  className={`flex gap-3 px-2 py-0.5 hover:bg-green-500/5 rounded ${showHeader ? "mt-3 pt-1" : "mt-0"}`}
+                  className={`group/msg flex gap-3 px-2 py-0.5 hover:bg-green-500/5 rounded relative ${showHeader ? "mt-3 pt-1" : "mt-0"}`}
                   data-testid={`dm-msg-${msg.id}`}
                 >
                   {showHeader ? (
@@ -508,6 +543,12 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
                               </span>
                             </div>
                           )}
+                          {msg.replyToUsername && (
+                            <div className="flex items-center gap-1.5 mb-1 text-xs text-green-500/50">
+                              <Reply className="w-3 h-3 rotate-180" />
+                              <span className="text-green-400/70 font-medium">@{msg.replyToUsername}</span>
+                            </div>
+                          )}
                           <p className="text-green-100/80 text-sm leading-relaxed break-words">{msg.message}</p>
                           {msg.imageUrl && (
                             <div className="mt-2 rounded-lg overflow-hidden border border-green-500/10 max-w-sm">
@@ -515,6 +556,14 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
                             </div>
                           )}
                         </div>
+                  <div className="absolute top-0 right-1 opacity-0 group-hover/msg:opacity-100 flex items-center gap-0.5 bg-black/80 border border-green-500/20 rounded-md px-0.5 py-0.5 shadow-lg transition-opacity">
+                    <button onClick={() => handleReply(msg)} className="p-1 text-green-500/50 hover:text-green-400 rounded transition-colors" data-testid={`dm-reply-${msg.id}`} title="Reply">
+                      <Reply className="w-3.5 h-3.5" />
+                    </button>
+                    <button onClick={() => handleCopy(msg.message)} className="p-1 text-green-500/50 hover:text-green-400 rounded transition-colors" data-testid={`dm-copy-${msg.id}`} title="Copy">
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -524,14 +573,27 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
       </div>
 
       <div className="px-4 pb-3 pt-2 border-t border-green-500/20 shrink-0">
-        <div className="flex items-center bg-black/60 border border-green-500/30 rounded px-3">
+        {replyTo && (
+          <div className="flex items-center gap-2 mb-1 px-3 py-1.5 bg-green-500/5 border border-green-500/15 rounded-t text-xs">
+            <Reply className="w-3 h-3 text-green-500/60" />
+            <span className="text-green-500/60">Replying to</span>
+            <span className="text-green-400 font-medium">@{replyTo.username}</span>
+            <span className="text-green-500/30 truncate flex-1">{replyTo.message.slice(0, 60)}{replyTo.message.length > 60 ? "..." : ""}</span>
+            <button onClick={() => setReplyTo(null)} className="text-green-500/40 hover:text-green-400 p-0.5 transition-colors" data-testid="dm-cancel-reply">
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+        )}
+        <div className={`flex items-center bg-black/60 border border-green-500/30 ${replyTo ? "rounded-b" : "rounded"} px-3`}>
           <span className="text-green-500/30 text-sm mr-1 shrink-0">{'>'}</span>
           <input
+            ref={inputRef}
             data-testid="input-dm-message"
             placeholder={`Message ${targetUser.name || targetUser.username}...`}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
             className="flex-1 bg-transparent border-0 outline-none text-green-400 text-sm py-2.5 px-1 placeholder:text-green-500/25 font-mono"
             maxLength={1000}
           />
@@ -541,9 +603,7 @@ function PrivateChatTab({ targetUser, onBack }: { targetUser: any; onBack: () =>
               if (result.successful?.[0]) {
                 const uploadResponse = result.successful[0].response?.body as any;
                 if (uploadResponse?.objectPath) {
-                  // Re-use handleSend for DM image upload
-                  // Note: The handleSend in PrivateChatTab needs to be updated too
-                  sendMessage.mutate({ message: "Sent an image", imageUrl: uploadResponse.objectPath });
+                  handleSend(uploadResponse.objectPath);
                 }
               }
             }}
@@ -837,9 +897,10 @@ function AdminChatTab() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
-  const { getUploadParameters } = useUpload();
+  const { getUploadParameters, uploadFile } = useUpload();
   const [showMembers, setShowMembers] = useState(true);
   const [roleEditId, setRoleEditId] = useState<string | null>(null);
+  const [replyTo, setReplyTo] = useState<{ id: string; username: string; message: string } | null>(null);
   const [activeTextChannel, setActiveTextChannel] = useState<string | null>(() => {
     return localStorage.getItem("admin_last_chat_channel");
   });
@@ -857,6 +918,7 @@ function AdminChatTab() {
   const [newChannelRoles, setNewChannelRoles] = useState<string[]>([]);
   const [newChannelUserIds, setNewChannelUserIds] = useState<string[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const { data: messages = [] } = useQuery({
     queryKey: ["chat-messages", activeTextChannel],
@@ -889,13 +951,14 @@ function AdminChatTab() {
   const voiceChannels = activeChannels.filter((c: any) => c.type === "voice");
 
   const sendMessage = useMutation({
-    mutationFn: (data: { message: string; imageUrl?: string }) => apiRequest("/api/chat", {
+    mutationFn: (data: { message: string; imageUrl?: string; replyToId?: string; replyToUsername?: string }) => apiRequest("/api/chat", {
       method: "POST",
       body: JSON.stringify({ ...data, channelId: activeTextChannel }),
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["chat-messages", activeTextChannel] });
       setMessage("");
+      setReplyTo(null);
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
@@ -947,7 +1010,8 @@ function AdminChatTab() {
 
   const handleSend = (imageUrl?: string) => {
     if (!message.trim() && !imageUrl) return;
-    sendMessage.mutate({ message: message.trim() || "Sent an image", imageUrl });
+    const replyData = replyTo ? { replyToId: replyTo.id, replyToUsername: replyTo.username } : {};
+    sendMessage.mutate({ message: message.trim() || "Sent an image", imageUrl, ...replyData });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -955,6 +1019,37 @@ function AdminChatTab() {
       e.preventDefault();
       handleSend();
     }
+    if (e.key === "Escape" && replyTo) {
+      setReplyTo(null);
+    }
+  };
+
+  const handlePaste = async (e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith("image/")) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (!file) return;
+        const result = await uploadFile(file);
+        if (result?.objectPath) {
+          handleSend(result.objectPath);
+        }
+        return;
+      }
+    }
+  };
+
+  const handleReply = (msg: any) => {
+    setReplyTo({ id: msg.id, username: msg.username, message: msg.message });
+    inputRef.current?.focus();
+  };
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      toast({ title: "Copied", description: "Message copied to clipboard" });
+    });
   };
 
   const handleCreateChannel = () => {
@@ -1228,6 +1323,12 @@ function AdminChatTab() {
                               </span>
                             </div>
                           )}
+                          {msg.replyToUsername && (
+                            <div className="flex items-center gap-1.5 mb-1 text-xs text-green-500/50">
+                              <Reply className="w-3 h-3 rotate-180" />
+                              <span className="text-green-400/70 font-medium">@{msg.replyToUsername}</span>
+                            </div>
+                          )}
                             <p className="text-green-100/80 text-sm leading-relaxed break-words">{msg.message}</p>
                             {msg.imageUrl && (
                               <div className="mt-2 rounded-lg overflow-hidden border border-green-500/10 max-w-sm">
@@ -1235,13 +1336,31 @@ function AdminChatTab() {
                               </div>
                             )}
                         </div>
-                        <button
-                          onClick={() => deleteMessage.mutate(msg.id)}
-                          className="absolute top-1 right-1 opacity-0 group-hover/msg:opacity-100 text-red-500/50 hover:text-red-400 p-1 rounded bg-black/60 transition-opacity"
-                          data-testid={`delete-msg-${msg.id}`}
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
+                        <div className="absolute top-0 right-1 opacity-0 group-hover/msg:opacity-100 flex items-center gap-0.5 bg-black/80 border border-green-500/20 rounded-md px-0.5 py-0.5 shadow-lg transition-opacity">
+                          <button
+                            onClick={() => handleReply(msg)}
+                            className="p-1 text-green-500/50 hover:text-green-400 rounded transition-colors"
+                            data-testid={`reply-msg-${msg.id}`}
+                            title="Reply"
+                          >
+                            <Reply className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleCopy(msg.message)}
+                            className="p-1 text-green-500/50 hover:text-green-400 rounded transition-colors"
+                            data-testid={`copy-msg-${msg.id}`}
+                            title="Copy"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => deleteMessage.mutate(msg.id)}
+                            className="p-1 text-red-500/50 hover:text-red-400 rounded transition-colors"
+                            data-testid={`delete-msg-${msg.id}`}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
@@ -1251,14 +1370,27 @@ function AdminChatTab() {
             </div>
 
             <div className="px-4 pb-3 pt-2 border-t border-green-500/20 shrink-0">
-              <div className="flex items-center bg-black/60 border border-green-500/30 rounded px-3">
+              {replyTo && (
+                <div className="flex items-center gap-2 mb-1 px-3 py-1.5 bg-green-500/5 border border-green-500/15 rounded-t text-xs">
+                  <Reply className="w-3 h-3 text-green-500/60" />
+                  <span className="text-green-500/60">Replying to</span>
+                  <span className="text-green-400 font-medium">@{replyTo.username}</span>
+                  <span className="text-green-500/30 truncate flex-1">{replyTo.message.slice(0, 60)}{replyTo.message.length > 60 ? "..." : ""}</span>
+                  <button onClick={() => setReplyTo(null)} className="text-green-500/40 hover:text-green-400 p-0.5 transition-colors" data-testid="admin-cancel-reply">
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+              <div className={`flex items-center bg-black/60 border border-green-500/30 ${replyTo ? "rounded-b" : "rounded"} px-3`}>
                 <span className="text-green-500/30 text-sm mr-1 shrink-0">{'>'}</span>
                 <input
+                  ref={inputRef}
                   data-testid="input-admin-chat"
                   placeholder={`Message #${activeChannelName} as admin...`}
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyDown={handleKeyDown}
+                  onPaste={handlePaste}
                   className="flex-1 bg-transparent border-0 outline-none text-green-400 text-sm py-2.5 px-1 placeholder:text-green-500/25 font-mono"
                   maxLength={1000}
                 />

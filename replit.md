@@ -27,9 +27,10 @@ A full-stack web application for TheCodingAcademy.us - a coding academy platform
 - **scheduleItems**: id, time, event, type
 - **assignments**: id, title, dueDate, progress
 - **notices**: id, message, createdAt
-- **chatMessages**: id, userId, username, role, message, createdAt
+- **chatMessages**: id, userId, username, role, message, imageUrl, channelId, replyToId, replyToUsername, createdAt
 - **channels**: id, name, type (video/voice), url, active, createdAt
-- **privateMessages**: id, senderId, receiverId, senderUsername, senderRole, message, read, createdAt
+- **privateMessages**: id, senderId, receiverId, senderUsername, senderRole, message, imageUrl, replyToId, replyToUsername, read, createdAt
+- **textChannels**: id, name, visibility (public/private), allowedRoles[], allowedUserIds[], createdAt
 
 ## Admin Credentials
 - Username: admin
@@ -43,6 +44,8 @@ A full-stack web application for TheCodingAcademy.us - a coding academy platform
 - `shared/schema.ts` - Drizzle schema definitions
 
 ## Recent Changes
+- 2026-02-23: Added message reply functionality (reply-to context display, reply button on hover), copy-to-clipboard for messages, and Ctrl+V image paste support in all chat interfaces (group chat, admin chat, student DM, admin DM)
+- 2026-02-22: Added image upload support in chat and DMs via Replit Object Storage with ObjectUploader component
 - 2026-02-22: Added Discord-style left/right sidebars to both student and admin chat with channels list, member list grouped by role, and admin role assignment (Cadet, Senior Cadet, Instructor, Mentor, Moderator, VIP)
 - 2026-02-21: Added private messaging, weekly subscription timer, parent/child account registration
 - 2026-02-21: Added group chat, video/voice channels, payment verification, username validation, student profile display, admin student management (drop/view details)

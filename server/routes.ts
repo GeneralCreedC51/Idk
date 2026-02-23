@@ -383,6 +383,8 @@ export async function registerRoutes(
         message: parsed.data.message,
         imageUrl: parsed.data.imageUrl || null,
         channelId: parsed.data.channelId || null,
+        replyToId: parsed.data.replyToId || null,
+        replyToUsername: parsed.data.replyToUsername || null,
       });
       res.status(201).json(msg);
     } catch (error) {
@@ -522,6 +524,8 @@ export async function registerRoutes(
         senderRole: sender.role,
         message: parsed.data.message,
         imageUrl: parsed.data.imageUrl || null,
+        replyToId: parsed.data.replyToId || null,
+        replyToUsername: parsed.data.replyToUsername || null,
       });
       res.status(201).json(msg);
     } catch (error) {

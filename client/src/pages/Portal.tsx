@@ -605,7 +605,9 @@ function StudentDmPanel({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
+  const [replyTo, setReplyTo] = useState<{ id: string; username: string; message: string } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const { data: conversations = [] } = useQuery({
     queryKey: ["dm-conversations"],
@@ -624,17 +626,18 @@ function StudentDmPanel({ onClose }: { onClose: () => void }) {
   });
 
   const sendMessage = useMutation({
-    mutationFn: (msg: string) => {
+    mutationFn: (data: { message: string; replyToId?: string; replyToUsername?: string }) => {
       if (!adminId) throw new Error("No admin conversation found");
       return apiRequest("/api/private-messages", {
         method: "POST",
-        body: JSON.stringify({ receiverId: adminId, message: msg }),
+        body: JSON.stringify({ receiverId: adminId, ...data }),
       });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dm-messages-admin", adminId] });
       queryClient.invalidateQueries({ queryKey: ["dm-unread"] });
       setMessage("");
+      setReplyTo(null);
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
@@ -645,7 +648,8 @@ function StudentDmPanel({ onClose }: { onClose: () => void }) {
 
   const handleSend = () => {
     if (!message.trim()) return;
-    sendMessage.mutate(message.trim());
+    const replyData = replyTo ? { replyToId: replyTo.id, replyToUsername: replyTo.username } : {};
+    sendMessage.mutate({ message: message.trim(), ...replyData });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -653,6 +657,20 @@ function StudentDmPanel({ onClose }: { onClose: () => void }) {
       e.preventDefault();
       handleSend();
     }
+    if (e.key === "Escape" && replyTo) {
+      setReplyTo(null);
+    }
+  };
+
+  const handleReply = (msg: any) => {
+    setReplyTo({ id: msg.id, username: msg.senderUsername, message: msg.message });
+    inputRef.current?.focus();
+  };
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      toast({ title: "Copied", description: "Message copied to clipboard" });
+    });
   };
 
   const hasMessages = messages.length > 0 || conversations.length > 0;
@@ -679,7 +697,7 @@ function StudentDmPanel({ onClose }: { onClose: () => void }) {
             const isMe = msg.senderId === user?.id;
             const isAdmin = msg.senderRole === "admin";
             return (
-              <div key={msg.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`} data-testid={`dm-student-msg-${msg.id}`}>
+              <div key={msg.id} className={`group/msg flex flex-col ${isMe ? "items-end" : "items-start"} relative`} data-testid={`dm-student-msg-${msg.id}`}>
                 <div className="flex items-center gap-2 mb-1">
                   <span className={`text-[10px] font-mono ${isAdmin ? "text-yellow-400" : "text-blue-400"}`}>
                     {isAdmin ? "[ADMIN]" : "[YOU]"} {msg.senderUsername}
@@ -687,7 +705,21 @@ function StudentDmPanel({ onClose }: { onClose: () => void }) {
                   <span className="text-[10px] text-muted-foreground">
                     {new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </span>
+                  <div className="opacity-0 group-hover/msg:opacity-100 flex items-center gap-0.5 transition-opacity">
+                    <button onClick={() => handleReply(msg)} className="p-0.5 text-muted-foreground hover:text-primary transition-colors" data-testid={`dm-reply-${msg.id}`} title="Reply">
+                      <Reply className="w-3 h-3" />
+                    </button>
+                    <button onClick={() => handleCopy(msg.message)} className="p-0.5 text-muted-foreground hover:text-primary transition-colors" data-testid={`dm-copy-${msg.id}`} title="Copy">
+                      <Copy className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
+                {msg.replyToUsername && (
+                  <div className="flex items-center gap-1 mb-1 text-[10px] text-muted-foreground/60">
+                    <Reply className="w-2.5 h-2.5 rotate-180" />
+                    <span>@{msg.replyToUsername}</span>
+                  </div>
+                )}
                 <div className={`max-w-[80%] px-3 py-2 rounded-lg text-sm font-mono ${
                   isMe ? "bg-blue-500/20 text-white" : "bg-yellow-500/10 border border-yellow-500/20 text-white"
                 }`}>
@@ -701,8 +733,20 @@ function StudentDmPanel({ onClose }: { onClose: () => void }) {
 
         {adminId && (
           <div className="p-4 border-t border-blue-400/20 shrink-0">
+            {replyTo && (
+              <div className="flex items-center gap-2 mb-2 px-3 py-1.5 bg-blue-500/5 border border-blue-400/15 rounded-lg text-xs">
+                <Reply className="w-3 h-3 text-blue-400/60" />
+                <span className="text-muted-foreground">Replying to</span>
+                <span className="text-blue-400 font-medium">@{replyTo.username}</span>
+                <span className="text-muted-foreground/50 truncate flex-1">{replyTo.message.slice(0, 40)}</span>
+                <button onClick={() => setReplyTo(null)} className="text-muted-foreground hover:text-white p-0.5" data-testid="dm-cancel-reply">
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
             <div className="flex gap-2">
               <Input
+                ref={inputRef}
                 data-testid="input-dm-student-message"
                 placeholder="Reply to admin..."
                 value={message}
@@ -733,7 +777,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [message, setMessage] = useState("");
-  const { getUploadParameters } = useUpload();
+  const { getUploadParameters, uploadFile } = useUpload();
   const [activeChannel, setActiveChannel] = useState<string>(() => {
     return localStorage.getItem("portal_last_tab") || "general";
   });
@@ -743,7 +787,9 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
   }, [activeChannel]);
   const [showMembers, setShowMembers] = useState(true);
   const [showLeftSidebar, setShowLeftSidebar] = useState(true);
+  const [replyTo, setReplyTo] = useState<{ id: string; username: string; message: string } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const activeTextChannelId = activeChannel !== "general" && activeChannel !== "dm" ? activeChannel : null;
 
@@ -802,19 +848,20 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     : activeChannel === "dm" ? "admin-dm" : "general";
 
   const sendMessage_mut = useMutation({
-    mutationFn: (data: { message: string; imageUrl?: string }) => apiRequest("/api/chat", {
+    mutationFn: (data: { message: string; imageUrl?: string; replyToId?: string; replyToUsername?: string }) => apiRequest("/api/chat", {
       method: "POST",
       body: JSON.stringify({ ...data, channelId: activeTextChannelId }),
     }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["chat-messages", activeTextChannelId] });
       setMessage("");
+      setReplyTo(null);
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
 
   const sendDm = useMutation({
-    mutationFn: (data: { message: string; imageUrl?: string }) => {
+    mutationFn: (data: { message: string; imageUrl?: string; replyToId?: string; replyToUsername?: string }) => {
       if (!adminId) throw new Error("No admin conversation found");
       return apiRequest("/api/private-messages", {
         method: "POST",
@@ -825,6 +872,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
       queryClient.invalidateQueries({ queryKey: ["dm-messages-admin", adminId] });
       queryClient.invalidateQueries({ queryKey: ["dm-unread"] });
       setMessage("");
+      setReplyTo(null);
     },
     onError: (err: any) => toast({ title: "Error", description: err.message, variant: "destructive" }),
   });
@@ -835,10 +883,11 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
 
   const handleSend = (imageUrl?: string) => {
     if (!message.trim() && !imageUrl) return;
+    const replyData = replyTo ? { replyToId: replyTo.id, replyToUsername: replyTo.username } : {};
     if (activeChannel === "dm") {
-      sendDm.mutate({ message: message.trim() || "Sent an image", imageUrl });
+      sendDm.mutate({ message: message.trim() || "Sent an image", imageUrl, ...replyData });
     } else {
-      sendMessage_mut.mutate({ message: message.trim() || "Sent an image", imageUrl });
+      sendMessage_mut.mutate({ message: message.trim() || "Sent an image", imageUrl, ...replyData });
     }
   };
 
@@ -849,6 +898,38 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
       e.preventDefault();
       handleSend();
     }
+    if (e.key === "Escape" && replyTo) {
+      setReplyTo(null);
+    }
+  };
+
+  const handlePaste = async (e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith("image/")) {
+        e.preventDefault();
+        const file = item.getAsFile();
+        if (!file) return;
+        const result = await uploadFile(file);
+        if (result?.objectPath) {
+          handleSend(result.objectPath);
+        }
+        return;
+      }
+    }
+  };
+
+  const handleReply = (msg: any) => {
+    const username = isDm ? msg.senderUsername : msg.username;
+    setReplyTo({ id: msg.id, username, message: msg.message });
+    inputRef.current?.focus();
+  };
+
+  const handleCopy = (text: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      toast({ title: "Copied", description: "Message copied to clipboard" });
+    });
   };
 
   const currentMessages = isDm ? dmMessages : messages;
@@ -1066,7 +1147,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
                       return (
                         <div
                           key={msg.id}
-                          className={`flex gap-3 px-2 py-0.5 hover:bg-white/[0.02] rounded ${showHeader ? "mt-3 pt-1" : "mt-0"}`}
+                          className={`group/msg flex gap-3 px-2 py-0.5 hover:bg-white/[0.02] rounded relative ${showHeader ? "mt-3 pt-1" : "mt-0"}`}
                           data-testid={`chat-message-${msg.id}`}
                         >
                           {showHeader ? (
@@ -1090,12 +1171,36 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
                                 </span>
                               </div>
                             )}
+                            {msg.replyToUsername && (
+                              <div className="flex items-center gap-1.5 mb-1 text-xs text-muted-foreground/70">
+                                <Reply className="w-3 h-3 rotate-180" />
+                                <span className="text-primary/70 font-medium">@{msg.replyToUsername}</span>
+                              </div>
+                            )}
                             <p className="text-white/80 text-sm leading-relaxed break-words">{msg.message}</p>
                             {msg.imageUrl && (
                               <div className="mt-2 rounded-lg overflow-hidden border border-primary/10 max-w-sm">
                                 <img src={msg.imageUrl} alt="Uploaded" className="w-full h-auto object-cover" />
                               </div>
                             )}
+                          </div>
+                          <div className="absolute top-0 right-1 opacity-0 group-hover/msg:opacity-100 flex items-center gap-0.5 bg-card/90 border border-primary/15 rounded-md px-0.5 py-0.5 shadow-lg transition-opacity">
+                            <button
+                              onClick={() => handleReply(msg)}
+                              className="p-1 text-muted-foreground hover:text-primary rounded transition-colors"
+                              data-testid={`reply-msg-${msg.id}`}
+                              title="Reply"
+                            >
+                              <Reply className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleCopy(msg.message)}
+                              className="p-1 text-muted-foreground hover:text-primary rounded transition-colors"
+                              data-testid={`copy-msg-${msg.id}`}
+                              title="Copy"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </div>
                       );
@@ -1106,13 +1211,26 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
               </div>
 
               <div className="px-4 pb-3 pt-2 shrink-0">
-                <div className="flex items-center bg-card/80 border border-primary/20 rounded-lg px-3">
+                {replyTo && (
+                  <div className="flex items-center gap-2 mb-1 px-3 py-1.5 bg-primary/5 border border-primary/15 rounded-t-lg text-xs">
+                    <Reply className="w-3 h-3 text-primary/60" />
+                    <span className="text-muted-foreground">Replying to</span>
+                    <span className="text-primary font-medium">@{replyTo.username}</span>
+                    <span className="text-muted-foreground/50 truncate flex-1">{replyTo.message.slice(0, 60)}{replyTo.message.length > 60 ? "..." : ""}</span>
+                    <button onClick={() => setReplyTo(null)} className="text-muted-foreground hover:text-white p-0.5 transition-colors" data-testid="cancel-reply">
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+                <div className={`flex items-center bg-card/80 border border-primary/20 ${replyTo ? "rounded-b-lg" : "rounded-lg"} px-3`}>
                   <input
+                    ref={inputRef}
                     data-testid="input-chat-message"
                     placeholder={isDm ? "Message admin..." : `Message #${activeChannelName}...`}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     onKeyDown={handleKeyDown}
+                    onPaste={handlePaste}
                     className="flex-1 bg-transparent border-0 outline-none text-white text-sm py-3 px-2 placeholder:text-muted-foreground/50 font-mono"
                     maxLength={1000}
                   />

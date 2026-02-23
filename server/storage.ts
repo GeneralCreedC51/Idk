@@ -37,7 +37,7 @@ export interface IStorage {
   deleteNotice(id: string): Promise<void>;
 
   getChatMessages(limit?: number, channelId?: string | null): Promise<ChatMessage[]>;
-  createChatMessage(msg: { userId: string; username: string; role: string; message: string; imageUrl?: string | null; channelId?: string | null }): Promise<ChatMessage>;
+  createChatMessage(msg: { userId: string; username: string; role: string; message: string; imageUrl?: string | null; channelId?: string | null; replyToId?: string | null; replyToUsername?: string | null }): Promise<ChatMessage>;
   deleteChatMessage(id: string): Promise<void>;
 
   getTextChannels(): Promise<TextChannel[]>;
@@ -51,7 +51,7 @@ export interface IStorage {
   deleteChannel(id: string): Promise<void>;
 
   getPrivateMessages(userId1: string, userId2: string): Promise<PrivateMessage[]>;
-  createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string; imageUrl?: string | null }): Promise<PrivateMessage>;
+  createPrivateMessage(msg: { senderId: string; receiverId: string; senderUsername: string; senderRole: string; message: string; imageUrl?: string | null; replyToId?: string | null; replyToUsername?: string | null }): Promise<PrivateMessage>;
   markMessagesRead(receiverId: string, senderId: string): Promise<void>;
   getUnreadCount(userId: string): Promise<number>;
   getConversationList(userId: string): Promise<{ partnerId: string; partnerUsername: string; lastMessage: string; lastAt: Date | null; unread: number }[]>;
