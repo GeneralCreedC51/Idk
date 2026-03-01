@@ -50,9 +50,9 @@ export default function Hero() {
         tl.set(imageRef.current, { scale: 1, transformOrigin: "50% 50%" }, 0);
 
         // Zoom Scales
-        const cpuZoom = isMobile ? 2.2 : 2.5;
-        const ramZoom = isMobile ? 2.5 : 2.8;
-        const gpuZoom = isMobile ? 2.2 : 2.5;
+        const cpuZoom = isMobile ? 3.0 : 3.5;
+        const ramZoom = isMobile ? 3.5 : 4.0;
+        const gpuZoom = isMobile ? 3.0 : 3.5;
 
         // --- TIMELINE ---
         
@@ -153,7 +153,7 @@ export default function Hero() {
           ref={imageRef}
           src="/images/motherboard-hero.png"
           alt="Motherboard"
-          className="max-w-full max-h-full w-auto h-auto object-contain origin-center"
+          className="w-full h-full object-cover origin-center"
         />
         {/* Dark overlay for readability */}
         <div className="absolute inset-0 bg-black/40 pointer-events-none" />
