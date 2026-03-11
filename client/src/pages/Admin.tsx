@@ -140,7 +140,7 @@ export default function AdminPage() {
       </header>
 
       <div className="flex flex-col md:flex-row flex-1 overflow-hidden min-h-0">
-        <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-green-500/30 p-2 md:p-4 flex flex-row md:flex-col gap-1 sm:gap-2 overflow-x-auto md:overflow-x-hidden shrink-0 no-scrollbar">
+        <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-green-500/30 p-1.5 md:p-4 flex flex-row md:flex-col gap-0.5 sm:gap-2 overflow-x-auto md:overflow-x-hidden shrink-0 no-scrollbar">
           {[
             { key: "users" as const, icon: Users, label: "USERS" },
             { key: "finance" as const, icon: DollarSign, label: "FINANCE" },
@@ -152,7 +152,7 @@ export default function AdminPage() {
             <Button
               key={key}
               variant="ghost"
-              className={`justify-center md:justify-start hover:bg-green-500/10 hover:text-green-400 shrink-0 h-9 md:h-10 px-2 sm:px-4 text-[10px] sm:text-xs md:text-sm ${activeTab === key ? 'bg-green-500/20 text-green-400' : 'text-green-500/70'}`}
+              className={`justify-center md:justify-start hover:bg-green-500/10 hover:text-green-400 shrink-0 h-8 md:h-10 px-1.5 sm:px-3 md:px-4 text-[9px] sm:text-xs md:text-sm ${activeTab === key ? 'bg-green-500/20 text-green-400' : 'text-green-500/70'}`}
               onClick={() => { setActiveTab(key); setDmTargetUser(null); }}
             >
               <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:mr-2" /> <span className="hidden sm:inline-block">{label}</span>

@@ -977,9 +977,9 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-0 sm:p-2" data-testid="chat-panel-overlay">
       <div className="absolute inset-0" onClick={onClose} />
 
-      <div className="relative z-10 flex w-full h-full sm:max-w-6xl sm:h-[90vh] bg-background border border-primary/20 sm:rounded-lg overflow-hidden shadow-[0_0_60px_rgba(0,255,255,0.08)]">
+      <div className="relative z-10 flex flex-col sm:flex-row w-full h-full sm:max-w-6xl sm:h-[90vh] bg-background border border-primary/20 sm:rounded-lg overflow-hidden shadow-[0_0_60px_rgba(0,255,255,0.08)]">
 
-        <div className={`${showLeftSidebar ? "w-[200px]" : "w-0"} shrink-0 bg-card/60 border-r border-primary/10 flex-col overflow-hidden transition-all duration-200 hidden sm:flex`}>
+        <div className={`${showLeftSidebar ? "w-[200px]" : "w-0"} shrink-0 bg-card/60 border-r border-primary/10 flex-col overflow-hidden transition-all duration-200 flex sm:flex`}>
           <div className="h-12 px-3 flex items-center gap-2 border-b border-primary/15 bg-card/80 shrink-0">
             <div className="w-7 h-7 rounded-lg bg-primary/20 border border-primary/30 flex items-center justify-center">
               <MessageSquare className="w-3.5 h-3.5 text-primary" />
@@ -1085,7 +1085,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
             <button onClick={onClose} className="text-muted-foreground hover:text-primary transition-colors sm:hidden" data-testid="button-close-chat">
               <ArrowLeft className="w-4 h-4" />
             </button>
-            <button onClick={() => setShowLeftSidebar(!showLeftSidebar)} className="text-muted-foreground hover:text-primary transition-colors hidden sm:block" data-testid="button-toggle-left">
+            <button onClick={() => setShowLeftSidebar(!showLeftSidebar)} className="text-muted-foreground hover:text-primary transition-colors" data-testid="button-toggle-left">
               <MessageSquare className="w-4 h-4" />
             </button>
 
@@ -1261,7 +1261,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
             </div>
 
             {showMembers && (
-              <div className="w-[200px] shrink-0 border-l border-primary/10 bg-card/30 overflow-y-auto p-3 hidden sm:block" data-testid="members-sidebar">
+              <div className="w-[200px] shrink-0 border-l border-primary/10 bg-card/30 overflow-y-auto p-3 block" data-testid="members-sidebar">
                 {adminMembers.length > 0 && (
                   <div className="mb-4">
                     <p className="text-[10px] font-bold text-muted-foreground/60 uppercase tracking-widest mb-2">Admin — {adminMembers.length}</p>
