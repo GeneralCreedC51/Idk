@@ -434,6 +434,15 @@ function StudentDashboard() {
               </span>
             )}
           </Button>
+          <Button
+            variant="ghost"
+            onClick={logout}
+            className="border border-red-500/30 text-red-400 hover:text-red-300 hover:bg-red-950/20 w-full sm:w-auto h-10 px-3 text-xs whitespace-nowrap"
+            data-testid="button-logout"
+          >
+            <LogOut className="mr-1.5 w-3.5 h-3.5 shrink-0" />
+            LOGOUT
+          </Button>
         </div>
       </div>
 
@@ -581,18 +590,6 @@ function StudentDashboard() {
           </div>
         </CardContent>
       </Card>
-
-      <div className="flex justify-center pt-4 pb-8">
-        <Button 
-          variant="ghost" 
-          onClick={logout} 
-          className="font-mono text-muted-foreground hover:text-red-400 transition-colors"
-          data-testid="button-logout"
-        >
-          <LogOut className="w-4 h-4 mr-2" />
-          TERMINATE_SESSION
-        </Button>
-      </div>
 
       {showChat && <ChatPanel onClose={() => setShowChat(false)} />}
       {showDm && <StudentDmPanel onClose={() => setShowDm(false)} />}
