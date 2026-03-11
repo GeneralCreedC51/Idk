@@ -153,7 +153,7 @@ export default function Hero() {
           ref={imageRef}
           src="/images/motherboard-hero.png"
           alt="Motherboard"
-          className="w-full h-full object-cover origin-center"
+          className="w-full h-full object-contain sm:object-cover origin-center"
         />
         {/* Dark overlay for readability */}
         <div className="absolute inset-0 bg-black/40 pointer-events-none" />
