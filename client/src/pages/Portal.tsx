@@ -76,6 +76,7 @@ export default function Portal() {
 
 function SetupStep({ onComplete }: { onComplete: () => void }) {
   const { toast } = useToast();
+  const { logout } = useAuth();
   const [accountFor, setAccountFor] = useState<"self" | "child">("self");
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
@@ -131,6 +132,7 @@ function SetupStep({ onComplete }: { onComplete: () => void }) {
   };
 
   return (
+    <>
     <Card className="max-w-2xl mx-auto border-primary/20 bg-card/50 backdrop-blur">
       <CardHeader>
         <CardTitle className="text-2xl font-display">INITIAL SETUP</CardTitle>
@@ -217,11 +219,25 @@ function SetupStep({ onComplete }: { onComplete: () => void }) {
         </Button>
       </CardFooter>
     </Card>
+    <div className="flex justify-center pt-4">
+      <Button 
+        variant="ghost" 
+        onClick={logout} 
+        className="font-mono text-muted-foreground hover:text-red-400 transition-colors"
+        data-testid="button-logout-setup"
+      >
+        <LogOut className="w-4 h-4 mr-2" />
+        LOGOUT
+      </Button>
+    </div>
+    </>
   );
 }
 
 function PendingStep() {
+  const { logout } = useAuth();
   return (
+    <>
     <Card className="max-w-md mx-auto border-dashed border-yellow-500/50 bg-yellow-500/5 backdrop-blur text-center">
       <CardContent className="pt-6 space-y-4">
         <div className="mx-auto w-16 h-16 rounded-full bg-yellow-500/10 flex items-center justify-center animate-pulse">
@@ -234,11 +250,25 @@ function PendingStep() {
         </p>
       </CardContent>
     </Card>
+    <div className="flex justify-center pt-4">
+      <Button 
+        variant="ghost" 
+        onClick={logout} 
+        className="font-mono text-muted-foreground hover:text-red-400 transition-colors"
+        data-testid="button-logout-pending"
+      >
+        <LogOut className="w-4 h-4 mr-2" />
+        LOGOUT
+      </Button>
+    </div>
+    </>
   );
 }
 
 function RejectedStep() {
+  const { logout } = useAuth();
   return (
+    <>
     <Card className="max-w-md mx-auto border-dashed border-red-500/50 bg-red-500/5 backdrop-blur text-center">
       <CardContent className="pt-6 space-y-4">
         <div className="mx-auto w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center">
@@ -251,6 +281,18 @@ function RejectedStep() {
         </p>
       </CardContent>
     </Card>
+    <div className="flex justify-center pt-4">
+      <Button 
+        variant="ghost" 
+        onClick={logout} 
+        className="font-mono text-muted-foreground hover:text-red-400 transition-colors"
+        data-testid="button-logout-rejected"
+      >
+        <LogOut className="w-4 h-4 mr-2" />
+        LOGOUT
+      </Button>
+    </div>
+    </>
   );
 }
 
@@ -258,7 +300,7 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
   const [paymentCode, setPaymentCode] = useState("");
   const [processing, setProcessing] = useState(false);
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
 
   const alreadySubmitted = !!user?.paymentCode;
 
@@ -280,6 +322,7 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
   };
 
   return (
+    <>
     <Card className="max-w-md mx-auto border-primary/20 bg-card/50 backdrop-blur">
       <CardHeader>
         <CardTitle className="text-2xl font-display">TUITION PAYMENT</CardTitle>
@@ -335,6 +378,18 @@ function PaymentStep({ onComplete }: { onComplete: () => void }) {
         </CardFooter>
       )}
     </Card>
+    <div className="flex justify-center pt-4">
+      <Button 
+        variant="ghost" 
+        onClick={logout} 
+        className="font-mono text-muted-foreground hover:text-red-400 transition-colors"
+        data-testid="button-logout-payment"
+      >
+        <LogOut className="w-4 h-4 mr-2" />
+        LOGOUT
+      </Button>
+    </div>
+    </>
   );
 }
 
