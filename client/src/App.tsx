@@ -15,7 +15,9 @@ function Router() {
   const [location] = useLocation();
 
   useEffect(() => {
-    if (location !== "/" && location !== "/auth") {
+    if (location === "/auth") {
+      localStorage.removeItem("last_path");
+    } else if (location !== "/") {
       localStorage.setItem("last_path", location);
     }
   }, [location]);
