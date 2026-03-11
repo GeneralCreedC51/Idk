@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
-import { Terminal, Cpu } from "lucide-react";
+import { Terminal, Cpu, LogOut } from "lucide-react";
 
 export default function Navbar() {
   const [location] = useLocation();
@@ -35,8 +35,9 @@ export default function Navbar() {
                     DASHBOARD
                   </Button>
                 </Link>
-                <Button variant="ghost" onClick={logout} className="text-muted-foreground hover:text-white font-mono text-xs md:text-sm px-2 md:px-4">
-                  LOGOUT
+                <Button variant="outline" onClick={logout} className="border-red-500/50 text-red-400 hover:text-red-300 hover:bg-red-950/20 font-mono text-xs md:text-sm px-2 md:px-4 h-9 md:h-10">
+                  <LogOut className="w-3.5 h-3.5 md:w-4 md:h-4 mr-1 md:mr-2" />
+                  <span className="hidden sm:inline">LOGOUT</span>
                 </Button>
               </>
             ) : (
