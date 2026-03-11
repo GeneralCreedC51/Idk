@@ -26,23 +26,23 @@ export default function Navbar() {
             <a href="#pricing" className="hover:text-primary transition-colors">Tuition</a>
           </div>
           
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {user ? (
               <>
-                <Link href={user.role === 'admin' ? '/admin' : '/portal'}>
+                <Link href={user.role === 'admin' ? '/admin' : '/portal'} className="hidden sm:block">
                   <Button variant="outline" className="border-primary/50 text-primary hover:bg-primary/10 font-mono text-xs md:text-sm px-2 md:px-4">
                     <Terminal className="w-3.5 h-3.5 md:w-4 md:h-4 mr-1 md:mr-2" />
                     DASHBOARD
                   </Button>
                 </Link>
-                <Button variant="outline" onClick={logout} className="border-red-500/50 text-red-400 hover:text-red-300 hover:bg-red-950/20 font-mono text-xs md:text-sm px-2 md:px-4 h-9 md:h-10">
-                  <LogOut className="w-3.5 h-3.5 md:w-4 md:h-4 mr-1 md:mr-2" />
-                  <span className="hidden sm:inline">LOGOUT</span>
+                <Button variant="outline" onClick={logout} className="border-red-500/50 text-red-400 hover:text-red-300 hover:bg-red-950/20 font-mono text-xs md:text-sm px-2 sm:px-3 md:px-4 h-9 md:h-10 flex items-center gap-1 sm:gap-2">
+                  <LogOut className="w-4 h-4 md:w-5 md:h-5" />
+                  <span className="hidden sm:inline text-xs md:text-sm">LOGOUT</span>
                 </Button>
               </>
             ) : (
               <Link href="/auth">
-                <Button className="bg-primary text-background hover:bg-primary/90 font-display font-bold tracking-wide">
+                <Button className="bg-primary text-background hover:bg-primary/90 font-display font-bold tracking-wide text-xs md:text-base">
                   INIT_LOGIN
                 </Button>
               </Link>
